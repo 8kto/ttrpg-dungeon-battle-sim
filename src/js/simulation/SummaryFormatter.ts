@@ -1,6 +1,7 @@
 import { messages } from '../services/messages/MessageService'
 import type { ISummaryFormatter } from './ISummaryFormatter'
 import type { BattleStats, SummaryContext } from './stats'
+import { getVerdict } from './verdict'
 
 // Averages are over completed battles only
 export class SummaryFormatter implements ISummaryFormatter {
@@ -16,6 +17,15 @@ export class SummaryFormatter implements ISummaryFormatter {
         players: this.percent(winsPlayers, completed),
       }),
     ]
+    const verdict = getVerdict(stats)
+    if (verdict !== null) {
+      const label = messages.t(`stats.verdicts.${verdict.label}`)
+      lines.push(
+        verdict.riskOneIn === null
+          ? messages.t('stats.verdict', { verdict: label })
+          : messages.t('stats.verdictWithRisk', { battles: verdict.riskOneIn, verdict: label }),
+      )
+    }
     if (draws > 0) {
       lines.push(messages.t('stats.draws', { percent: this.percent(draws, completed) }))
     }
