@@ -1,4 +1,5 @@
 import { messages } from '../services/messages/MessageService'
+import { percent } from '../utils/number'
 import type { ISummaryFormatter } from './ISummaryFormatter'
 import type { BattleStats, SummaryContext } from './stats'
 import { getVerdict } from './verdict'
@@ -13,8 +14,8 @@ export class SummaryFormatter implements ISummaryFormatter {
 
     const lines = [
       messages.t('stats.winRate', {
-        monsters: this.percent(winsMonsters, completed),
-        players: this.percent(winsPlayers, completed),
+        monsters: percent(winsMonsters, completed),
+        players: percent(winsPlayers, completed),
       }),
     ]
     const verdict = getVerdict(stats)
@@ -27,11 +28,12 @@ export class SummaryFormatter implements ISummaryFormatter {
       )
     }
     if (draws > 0) {
-      lines.push(messages.t('stats.draws', { percent: this.percent(draws, completed) }))
+      lines.push(messages.t('stats.draws', { percent: percent(draws, completed) }))
     }
     if (winsPlayers > 0) {
-      const percent = this.percent(survivingPlayers, winsPlayers * context.playersCount)
-      lines.push(messages.t('stats.survivors', { percent }))
+      lines.push(
+        messages.t('stats.survivors', { percent: percent(survivingPlayers, winsPlayers * context.playersCount) }),
+      )
     }
     Object.keys(stats.effects)
       .sort()
@@ -50,9 +52,5 @@ export class SummaryFormatter implements ISummaryFormatter {
     )
 
     return lines
-  }
-
-  private percent(value: number, total: number): string {
-    return ((value / total) * 100).toFixed(1)
   }
 }
