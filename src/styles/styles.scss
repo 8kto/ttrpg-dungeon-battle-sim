@@ -489,6 +489,18 @@ abbr:hover {
   @apply p-4 sm:p-6;
 }
 
+/* the scroll fits the screen height, the buttons stay below it */
+.share-modal__scroll {
+  @apply block w-full h-auto mx-auto rounded;
+  max-width: 80vw;
+  max-height: 80vh;
+  object-fit: contain;
+}
+
+.share-modal__actions {
+  @apply flex-wrap justify-center;
+}
+
 /* stays in place while a long help text scrolls */
 .help-modal__header {
   @apply sticky top-0 -mx-4 -mt-4 px-4 pt-4 sm:-mx-6 sm:-mt-6 sm:px-6 sm:pt-6 mb-2 pb-2 flex justify-between items-start;

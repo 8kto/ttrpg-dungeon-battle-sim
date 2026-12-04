@@ -487,6 +487,16 @@
             >
               Stop
             </button>
+
+            <!-- Share results -->
+            <button
+              disabled
+              id="share-results"
+              class="secondary-button flex-1 sm:flex-none sm:w-32 h-10"
+              title="Share the results as an image and a link"
+            >
+              Share
+            </button>
           </div>
         </div>
 
@@ -687,10 +697,35 @@
             <li>Effect lines: how often each special effect hit or was saved against</li>
           </ul>
 
+          <h3>Share</h3>
+          <p>
+            After a simulation, <b>Share</b> writes the verdict and the win percentages on a scroll: download it as a
+            picture or send it. The link opens the same sides and settings and runs the battles again, so the numbers
+            come out close, not the same.
+          </p>
+
           <h3>Config</h3>
           <p>Export both sides and the settings as JSON to save or share a setup, and import it back.</p>
           <div class="help-modal__actions">
             <button type="button" class="secondary-button mid-button" data-close-modal>Close</button>
+          </div>
+        </div>
+      </dialog>
+
+      <!-- Share results -->
+      <dialog id="share-modal" class="help-modal" aria-labelledby="share-modal-title">
+        <div class="help-modal__content">
+          <div class="help-modal__header">
+            <h2 id="share-modal-title">Share results</h2>
+            <button class="help-modal__close" type="button" title="Close" data-close-modal>✕</button>
+          </div>
+
+          <img class="share-modal__scroll" data-share-image alt="Simulation results written on a scroll" />
+
+          <div class="help-modal__actions share-modal__actions">
+            <button type="button" class="primary-button mid-button" data-share-native hidden>Share</button>
+            <button type="button" class="secondary-button mid-button" data-share-download>Download PNG</button>
+            <button type="button" class="secondary-button mid-button" data-share-copy>Copy link</button>
           </div>
         </div>
       </dialog>
