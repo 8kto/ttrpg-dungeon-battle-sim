@@ -95,6 +95,31 @@ export const catalog = {
     },
     namedEffect: '{name} ({effect})',
   },
+  share: {
+    battles: '{completed} battles · {strategy}',
+    battlesOf: '{completed} of {runs} battles · {strategy}',
+    copied: 'Copied!',
+    draws: 'Draws {percent}%',
+    errors: {
+      damaged: 'the link is damaged or incomplete',
+    },
+    linkFailed: 'Could not open the shared battle:\n{errors}',
+    monsters: {
+      many: '{count} monsters',
+      one: '1 monster',
+    },
+    players: {
+      many: '{count} players',
+      one: '1 player',
+    },
+    renderFailed: 'Could not draw the scroll: {error}',
+    risk: 'The party falls in about 1 battle of {battles}',
+    sides: '{players} vs {monsters}',
+    site: 'dungeon-battle.ivlev.blog',
+    survivors: 'Survivors {percent}%',
+    title: 'Dungeon battle: {verdict}',
+    winRate: 'Players win {players}% · Monsters {monsters}%',
+  },
   sides: {
     monsters: 'Monsters',
     players: 'Players',
