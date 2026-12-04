@@ -1,21 +1,33 @@
+import { DamageParser } from '../services/attacks/DamageParser'
+import type { IDamageParser } from '../services/attacks/IDamageParser'
 import { messages } from '../services/messages/MessageService'
+import type { ICharacter } from '../services/types'
 import { percent } from '../utils/number'
 import type { IScrollSummaryBuilder, ScrollContext, ScrollSummary } from './IScrollSummaryBuilder'
 import type { BattleStats } from './stats'
 import { getVerdict } from './verdict'
 
-// The same numbers as the log summary, worded for the shared image
+// The same numbers as the log summary, worded for the shared image, with the sides that fought
 export class ScrollSummaryBuilder implements IScrollSummaryBuilder {
-  build(stats: BattleStats, context: ScrollContext): ScrollSummary | null {
+  // lines of a side; a side of more groups ends with "…and N more"
+  private static readonly MAX_SIDE_LINES: number = 5
+
+  constructor(private readonly parser: IDamageParser = new DamageParser()) {}
+
+  build(stats: BattleStats, context: ScrollContext, useNames: boolean = false): ScrollSummary | null {
     const verdict = getVerdict(stats)
     if (verdict === null) {
       return null
     }
 
     return {
-      results: this.results(stats, context.playersCount),
+      footer:
+        stats.completed === 1
+          ? messages.t('share.simulatedOnce')
+          : messages.t('share.simulated', { count: stats.completed }),
+      results: this.results(stats, context.players.length),
       risk: verdict.riskOneIn === null ? null : messages.t('share.risk', { battles: verdict.riskOneIn }),
-      setup: this.setup(stats.completed, context),
+      sides: this.sides(context, useNames),
       site: messages.t('share.site'),
       verdict: messages.t(`stats.verdicts.${verdict.label}`),
     }
@@ -41,19 +53,51 @@ export class ScrollSummaryBuilder implements IScrollSummaryBuilder {
     return lines
   }
 
-  private setup(completed: number, { monstersCount, playersCount, runs, strategyLabel }: ScrollContext): string[] {
-    const players =
-      playersCount === 1 ? messages.t('share.players.one') : messages.t('share.players.many', { count: playersCount })
-    const monsters =
-      monstersCount === 1
-        ? messages.t('share.monsters.one')
-        : messages.t('share.monsters.many', { count: monstersCount })
-
+  private sides({ monsters, players }: ScrollContext, useNames: boolean): string[] {
     return [
-      messages.t('share.sides', { monsters, players }),
-      completed === runs
-        ? messages.t('share.battles', { completed, strategy: strategyLabel })
-        : messages.t('share.battlesOf', { completed, runs, strategy: strategyLabel }),
+      ...this.side(players, useNames, 'characters'),
+      messages.t('share.vs'),
+      ...this.side(monsters, useNames, 'monsters'),
     ]
+  }
+
+  // "4 characters of 1 HD" or "Fighter, Cleric (1 HD)": a line per group, in the order the characters come
+  private side(characters: ICharacter[], useNames: boolean, kind: 'characters' | 'monsters'): string[] {
+    const groups = new Map<string, string[]>()
+    characters.forEach((character) => {
+      const stats = this.stats(character)
+      groups.set(stats, [...(groups.get(stats) ?? []), character.name])
+    })
+
+    const lines = Array.from(groups, ([stats, names]) =>
+      useNames
+        ? messages.t('share.namedGroup', { names: names.join(', '), stats })
+        : messages.t('share.group', { side: this.count(kind, names.length), stats }),
+    )
+    if (lines.length <= ScrollSummaryBuilder.MAX_SIDE_LINES) {
+      return lines
+    }
+    const shown = ScrollSummaryBuilder.MAX_SIDE_LINES - 1
+    const hidden = Array.from(groups.values())
+      .slice(shown)
+      .reduce((sum, names) => sum + names.length, 0)
+
+    return [...lines.slice(0, shown), messages.t('share.more', { count: hidden })]
+  }
+
+  private count(kind: 'characters' | 'monsters', count: number): string {
+    if (kind === 'characters') {
+      return count === 1 ? messages.t('share.characters.one') : messages.t('share.characters.many', { count })
+    }
+
+    return count === 1 ? messages.t('share.monsters.one') : messages.t('share.monsters.many', { count })
+  }
+
+  // "4 HD, 2 attacks"; a single attack is not mentioned
+  private stats({ damage, hitDice }: ICharacter): string {
+    const attacks = Math.max(...this.parser.parseDamage(damage).map((option) => option.length))
+    const hd = messages.t('share.hitDice', { count: hitDice[0] })
+
+    return attacks > 1 ? messages.t('share.hitDiceAndAttacks', { attacks, hd }) : hd
   }
 }

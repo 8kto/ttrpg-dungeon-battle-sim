@@ -15,8 +15,8 @@ export class ScrollRenderer implements IScrollRenderer {
   // the engraving, in px; the canvas is the same size
   private static readonly WIDTH: number = 893
   private static readonly HEIGHT: number = 1290
-  // the blank paper of the scroll, with a margin
-  static readonly TEXT_BOX: Readonly<Box> = { bottom: 1175, left: 150, right: 760, top: 515 }
+  // the blank paper of the scroll, with a margin; the top is just below the roll and the hand on it
+  static readonly TEXT_BOX: Readonly<Box> = { bottom: 1175, left: 150, right: 760, top: 690 }
 
   private static readonly IMAGE_SRC: string = '/images/share-scroll.jpg'
   private static readonly INK: string = '#2b2118'
@@ -27,6 +27,7 @@ export class ScrollRenderer implements IScrollRenderer {
   private static readonly VERDICT_SIZE: Readonly<{ max: number; min: number }> = { max: 64, min: 36 }
   private static readonly RESULT_SIZE: number = 32
   private static readonly NOTE_SIZE: number = 26
+  private static readonly FOOTER_SIZE: number = 22
   private static readonly SITE_SIZE: number = 20
   private static readonly LINE_HEIGHT: number = 1.35
   private static readonly DIVIDER_HEIGHT: number = 36
@@ -89,10 +90,13 @@ export class ScrollRenderer implements IScrollRenderer {
     const { bottom, left, right, top } = ScrollRenderer.TEXT_BOX
     const center = (left + right) / 2
 
-    // the site sits at the bottom, the rest is centered in the space above it
-    const space = bottom - ScrollRenderer.SITE_SIZE * ScrollRenderer.LINE_HEIGHT - top
+    // the text starts under the roll of the scroll; the footer and the site sit at the bottom
+    const { BODY_FONT, FOOTER_SIZE, LINE_HEIGHT, SITE_SIZE } = ScrollRenderer
+    const siteTop = bottom - SITE_SIZE * LINE_HEIGHT
+    const footerTop = siteTop - FOOTER_SIZE * LINE_HEIGHT
+    const space = footerTop - top
     const rows = ScrollRenderer.fit(ctx, summary, right - left, space)
-    let y = top + Math.max(0, (space - ScrollRenderer.height(rows)) / 2)
+    let y = top
 
     rows.forEach((row) => {
       if ('divider' in row) {
@@ -107,8 +111,8 @@ export class ScrollRenderer implements IScrollRenderer {
       y += ScrollRenderer.rowHeight(row)
     })
 
-    const site = { family: ScrollRenderer.BODY_FONT, size: ScrollRenderer.SITE_SIZE, text: summary.site }
-    ScrollRenderer.fillLine(ctx, site, center, bottom)
+    ScrollRenderer.fillLine(ctx, { family: BODY_FONT, size: FOOTER_SIZE, text: summary.footer }, center, siteTop)
+    ScrollRenderer.fillLine(ctx, { family: BODY_FONT, size: SITE_SIZE, text: summary.site }, center, bottom)
   }
 
   // the largest layout that fits the height, or the smallest one
@@ -146,7 +150,7 @@ export class ScrollRenderer implements IScrollRenderer {
       divider,
       ...summary.results.flatMap((text) => lines(text, result, BODY_FONT, bodyMeasure)),
       divider,
-      ...summary.setup.flatMap((text) => lines(text, note, BODY_FONT, bodyMeasure)),
+      ...summary.sides.flatMap((text) => lines(text, note, BODY_FONT, bodyMeasure)),
     ]
   }
 

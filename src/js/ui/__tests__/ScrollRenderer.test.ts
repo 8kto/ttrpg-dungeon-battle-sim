@@ -54,9 +54,10 @@ const fakeCanvas = (blob: Blob | null = new Blob(['png'], { type: 'image/png' })
 const sizeOf = (font: string): number => Number(/(\d+(?:\.\d+)?)px/.exec(font)![1])
 
 const summary: ScrollSummary = {
+  footer: 'Battle was simulated 4 times on',
   results: ['Players win 50.0% · Monsters 25.0%', 'Draws 25.0%', 'Survivors 75.0%'],
   risk: 'The party falls in about 1 battle of 4',
-  setup: ['4 players vs 3 monsters', '4 battles · Random'],
+  sides: ['4 players (1HD) vs 1 monster (4HD, 2 attacks)'],
   site: 'dungeon-battle.ivlev.blog',
   verdict: 'Hard-won victory',
 }
@@ -88,7 +89,8 @@ describe('ScrollRenderer', () => {
       'Hard-won victory',
       'The party falls in about 1 battle of 4',
       ...summary.results,
-      ...summary.setup,
+      ...summary.sides,
+      'Battle was simulated 4 times on',
       'dungeon-battle.ivlev.blog',
     ])
   })
@@ -139,9 +141,12 @@ describe('ScrollRenderer', () => {
 
   it('keeps the text inside the scroll', async () => {
     const { renderer, texts } = setup()
-    const long = `1000 battles · ${'Average (rounding Up), targeting Focus, initiative Fixed '.repeat(2)}`.trim()
+    const side = (name: string): string[] => [
+      ...Array.from({ length: 4 }, (_, i) => `${name} the Unreasonably Long-Named ${i + 1} (12HD, 3 attacks)`),
+      '…and 5 more',
+    ]
 
-    await renderer.render({ ...summary, setup: [summary.setup[0], long] })
+    await renderer.render({ ...summary, sides: [...side('Player'), 'vs', ...side('Monster')] })
 
     const { bottom, left, right, top } = ScrollRenderer.TEXT_BOX
     texts.forEach(({ size, text, x, y }) => {
@@ -151,7 +156,31 @@ describe('ScrollRenderer', () => {
       expect(y).toBeGreaterThan(top)
       expect(y).toBeLessThanOrEqual(bottom)
     })
-    expect(texts.length).toBeGreaterThan(8) // the long line is wrapped
+    // nothing is cut: shrunk or wrapped, every character is on the scroll
+    const written = texts.map(({ text }) => text).join(' ')
+    expect(written).toContain('Player the Unreasonably Long-Named 4 (12HD, 3 attacks)')
+    expect(written).toContain('Monster the Unreasonably Long-Named 4 (12HD, 3 attacks)')
+  })
+
+  it('starts the text right below the top of the scroll', async () => {
+    const { renderer, texts } = setup()
+
+    await renderer.render(summary)
+
+    const [verdict] = texts
+    expect(verdict.y - verdict.size).toBeCloseTo(ScrollRenderer.TEXT_BOX.top, 0)
+  })
+
+  it('writes the footer right above the site, at the bottom', async () => {
+    const { renderer, texts } = setup()
+
+    await renderer.render(summary)
+
+    const [footer, site] = texts.slice(-2)
+    expect(footer.text).toBe('Battle was simulated 4 times on')
+    expect(site.y).toBe(ScrollRenderer.TEXT_BOX.bottom)
+    expect(footer.y).toBeLessThan(site.y)
+    expect(footer.y).toBeGreaterThan(texts[texts.length - 3].y)
   })
 
   it('shrinks a verdict too wide for the scroll', async () => {

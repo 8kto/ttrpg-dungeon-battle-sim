@@ -1,11 +1,26 @@
+import { Dice } from 'ttrpg-lib-dice'
+
+import { DEFAULT_SAVES } from '../../services/attacks/types'
+import type { ICharacter } from '../../services/types'
 import type { ScrollContext } from '../IScrollSummaryBuilder'
 import { ScrollSummaryBuilder } from '../ScrollSummaryBuilder'
 import type { BattleStats } from '../stats'
 import { createStats } from '../stats'
 
+const char = (name: string, hd: number, damage: string = 'd6'): ICharacter => ({
+  armorClass: 12,
+  damage,
+  hitDice: [hd, Dice.d8],
+  name,
+  saves: DEFAULT_SAVES,
+  toHit: 0,
+})
+
 describe('ScrollSummaryBuilder', () => {
   const builder = new ScrollSummaryBuilder()
-  const context: ScrollContext = { monstersCount: 3, playersCount: 4, runs: 10, strategyLabel: 'Random' }
+  const party = [char('Fighter', 1), char('Cleric', 1), char('Thief', 1), char('Magic User', 1)]
+  const context: ScrollContext = { monsters: [char('Ogre', 4, 'd8, d8')], players: party }
+  const lost: BattleStats = { ...createStats(), completed: 2, roundsTotal: 4, winsMonsters: 2 }
 
   it('builds the scroll of a finished run', () => {
     const stats: BattleStats = {
@@ -18,37 +33,81 @@ describe('ScrollSummaryBuilder', () => {
       winsPlayers: 2,
     }
 
-    expect(builder.build(stats, { ...context, runs: 4 })).toEqual({
+    expect(builder.build(stats, context)).toEqual({
+      footer: 'Battle was simulated 4 times on',
       results: ['Players win 50.0% · Monsters 25.0%', 'Draws 25.0%', 'Survivors 75.0%'],
       risk: 'The party falls in about 1 battle of 4',
-      setup: ['4 players vs 3 monsters', '4 battles · Random'],
+      sides: ['4 characters of 1 HD', 'vs', '1 monster of 4 HD, 2 attacks'],
       site: 'dungeon-battle.ivlev.blog',
       verdict: 'Hard-won victory',
     })
   })
 
-  it('shows completed of requested battles for a stopped run', () => {
-    const stats: BattleStats = { ...createStats(), completed: 2, roundsTotal: 4, winsMonsters: 2 }
-
-    expect(builder.build(stats, context)?.setup[1]).toBe('2 of 10 battles · Random')
-  })
-
   it('omits draws, survivors and risk when there are none', () => {
-    const stats: BattleStats = { ...createStats(), completed: 2, roundsTotal: 4, winsMonsters: 2 }
-
-    expect(builder.build(stats, context)).toMatchObject({
+    expect(builder.build(lost, context)).toMatchObject({
       results: ['Players win 0.0% · Monsters 100.0%'],
       risk: null,
       verdict: 'Hopeless',
     })
   })
 
-  it('uses the singular for one character', () => {
-    const stats: BattleStats = { ...createStats(), completed: 1, roundsTotal: 2, winsMonsters: 1 }
+  it('counts the completed battles of a stopped run', () => {
+    expect(builder.build(lost, context)?.footer).toBe('Battle was simulated 2 times on')
+  })
 
-    expect(builder.build(stats, { ...context, monstersCount: 1, playersCount: 1 })?.setup[0]).toBe(
-      '1 player vs 1 monster',
+  it('says once for a single battle', () => {
+    expect(builder.build({ ...lost, completed: 1, winsMonsters: 1 }, context)?.footer).toBe(
+      'Battle was simulated once on',
     )
+  })
+
+  it('uses the singular for one character', () => {
+    expect(builder.build(lost, { ...context, players: [char('Fighter', 2)] })?.sides[0]).toBe('1 character of 2 HD')
+  })
+
+  it('counts the most attacks of the options', () => {
+    const monsters = [char('Dragon', 9, 'd6, d6, 2d8 | 3d8<Breath>')]
+
+    expect(builder.build(lost, { ...context, monsters })?.sides[2]).toBe('1 monster of 9 HD, 3 attacks')
+  })
+
+  it('groups the characters by hit dice and attacks, in the order they come', () => {
+    const players = [char('Fighter', 1), char('Paladin', 2, 'd8, d4'), char('Ranger', 1, 'd6, d6'), char('Thief', 1)]
+    const monsters = [char('Goblin', 1), char('Ogre', 4, 'd8, d8'), char('Goblin', 1), char('Goblin', 1)]
+
+    expect(builder.build(lost, { monsters, players })?.sides).toEqual([
+      '2 characters of 1 HD',
+      '1 character of 2 HD, 2 attacks',
+      '1 character of 1 HD, 2 attacks',
+      'vs',
+      '3 monsters of 1 HD',
+      '1 monster of 4 HD, 2 attacks',
+    ])
+  })
+
+  it('names the characters of each group on demand', () => {
+    const monsters = [char('Goblin', 1), char('Ogre', 4, 'd8, d8'), char('Hobgoblin', 1)]
+
+    expect(builder.build(lost, { monsters, players: party }, true)?.sides).toEqual([
+      'Fighter, Cleric, Thief, Magic User (1 HD)',
+      'vs',
+      'Goblin, Hobgoblin (1 HD)',
+      'Ogre (4 HD, 2 attacks)',
+    ])
+  })
+
+  it('shortens a side of many groups to fit the scroll', () => {
+    const monsters = [1, 2, 3, 4, 5, 6, 6, 6].map((hd) => char('Undead', hd))
+
+    expect(builder.build(lost, { monsters, players: party })?.sides).toEqual([
+      '4 characters of 1 HD',
+      'vs',
+      '1 monster of 1 HD',
+      '1 monster of 2 HD',
+      '1 monster of 3 HD',
+      '1 monster of 4 HD',
+      '…and 4 more',
+    ])
   })
 
   it('returns null when no battle completed', () => {

@@ -1,12 +1,14 @@
-import type { ShareNavigator, ShareTarget } from '../IShareModal'
+import type { ScrollView, ShareNavigator, ShareTarget } from '../IShareModal'
 import { ShareModal } from '../ShareModal'
 
 const MARKUP = `
   <dialog id="share-modal">
     <button data-close-modal>✕</button>
     <img data-share-image alt="" />
+    <button data-share-names aria-pressed="false">Use names</button>
     <button data-share-native hidden>Share</button>
     <button data-share-download>Download PNG</button>
+    <button data-share-text>Copy as text</button>
     <button data-share-copy>Copy link</button>
   </dialog>`
 
@@ -14,15 +16,21 @@ describe('ShareModal', () => {
   let dialog: HTMLDialogElement
   let nav: { canShare: jest.Mock; clipboard: { writeText: jest.Mock }; share: jest.Mock }
   let urls: { createObjectURL: jest.Mock; revokeObjectURL: jest.Mock }
-  const png = new Blob(['png'], { type: 'image/png' })
-  const target: ShareTarget = { png, title: 'Dungeon battle: Victory', url: 'https://example.test/#s=abc' }
+  let draw: jest.Mock<Promise<ScrollView>, [boolean]>
+  let target: ShareTarget
+  const views: Record<'named' | 'counted', ScrollView> = {
+    counted: { png: new Blob(['counted'], { type: 'image/png' }), text: '4 characters of 1 HD' },
+    named: { png: new Blob(['named'], { type: 'image/png' }), text: 'Fighter, Cleric (1 HD)' },
+  }
   const find = <T extends HTMLElement>(selector: string): T => dialog.querySelector(selector) as T
+  const image = (): string => find<HTMLImageElement>('[data-share-image]').getAttribute('src') ?? ''
   const create = (navigator: ShareNavigator = nav as unknown as ShareNavigator): ShareModal =>
     new ShareModal(dialog, navigator, urls)
   // lets the promise callbacks of a click run
   const flush = async (): Promise<void> => {
-    await Promise.resolve()
-    await Promise.resolve()
+    for (let i = 0; i < 5; i++) {
+      await Promise.resolve()
+    }
   }
 
   beforeEach(() => {
@@ -38,6 +46,8 @@ describe('ShareModal', () => {
       clipboard: { writeText: jest.fn(async () => {}) },
       share: jest.fn(async () => {}),
     }
+    draw = jest.fn(async (useNames: boolean) => (useNames ? views.named : views.counted))
+    target = { draw, title: 'Dungeon battle: Victory', url: 'https://example.test/#s=abc' }
   })
 
   afterEach(() => {
@@ -45,75 +55,149 @@ describe('ShareModal', () => {
     jest.useRealTimers()
   })
 
-  it('shows the PNG and opens the dialog', () => {
-    create().open(target)
+  it('shows the scroll without names and opens the dialog', async () => {
+    await create().open(target)
 
-    expect(urls.createObjectURL).toHaveBeenCalledWith(png)
-    expect(find<HTMLImageElement>('[data-share-image]').src).toBe('blob:1')
+    expect(draw).toHaveBeenCalledWith(false)
+    expect(urls.createObjectURL).toHaveBeenCalledWith(views.counted.png)
+    expect(image()).toBe('blob:1')
+    expect(find('[data-share-names]').getAttribute('aria-pressed')).toBe('false')
     expect(dialog.showModal).toHaveBeenCalled()
   })
 
-  it('frees the previous image on the next open', () => {
+  it('frees the previous image on the next open', async () => {
     const modal = create()
 
-    modal.open(target)
-    modal.open(target)
+    await modal.open(target)
+    await modal.open(target)
 
     expect(urls.revokeObjectURL).toHaveBeenCalledWith('blob:1')
-    expect(find<HTMLImageElement>('[data-share-image]').src).toBe('blob:2')
+    expect(image()).toBe('blob:2')
   })
 
-  it('downloads the PNG', () => {
+  it('redraws the scroll with names and back', async () => {
+    await create().open(target)
+    const names = find<HTMLButtonElement>('[data-share-names]')
+
+    names.click()
+    await flush()
+    expect(draw).toHaveBeenLastCalledWith(true)
+    expect(urls.createObjectURL).toHaveBeenLastCalledWith(views.named.png)
+    expect(image()).toBe('blob:2')
+    expect(urls.revokeObjectURL).toHaveBeenCalledWith('blob:1')
+    expect(names.getAttribute('aria-pressed')).toBe('true')
+
+    names.click()
+    await flush()
+    expect(draw).toHaveBeenLastCalledWith(false)
+    expect(names.getAttribute('aria-pressed')).toBe('false')
+  })
+
+  it('opens without names again after they were used', async () => {
+    const modal = create()
+    await modal.open(target)
+    find('[data-share-names]').click()
+    await flush()
+
+    await modal.open(target)
+
+    expect(draw).toHaveBeenLastCalledWith(false)
+    expect(find('[data-share-names]').getAttribute('aria-pressed')).toBe('false')
+  })
+
+  it('keeps the scroll when it cannot be redrawn', async () => {
+    const error = jest.spyOn(console, 'error').mockImplementation(() => {})
+    await create().open(target)
+    draw.mockRejectedValueOnce(new Error('no fonts'))
+    const names = find<HTMLButtonElement>('[data-share-names]')
+
+    names.click()
+    await flush()
+
+    expect(error).toHaveBeenCalled()
+    expect(image()).toBe('blob:1')
+    expect(names.getAttribute('aria-pressed')).toBe('false')
+    expect(names.disabled).toBe(false)
+  })
+
+  it('downloads the shown scroll', async () => {
     const click = jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
       this: HTMLAnchorElement,
     ) {
       expect(this.download).toBe('dungeon-battle.png')
-      expect(this.href).toBe('blob:1')
+      expect(this.href).toBe('blob:2')
     })
-    create().open(target)
+    await create().open(target)
+    find('[data-share-names]').click()
+    await flush()
 
     find('[data-share-download]').click()
 
     expect(click).toHaveBeenCalledTimes(1)
   })
 
-  it('copies the link and confirms it for a while', async () => {
-    jest.useFakeTimers()
-    create().open(target)
-    const copy = find('[data-share-copy]')
+  it('copies the text of the shown scroll', async () => {
+    await create().open(target)
+    find('[data-share-text]').click()
+    await flush()
+    expect(nav.clipboard.writeText).toHaveBeenLastCalledWith('4 characters of 1 HD')
 
-    copy.click()
+    find('[data-share-names]').click()
+    await flush()
+    find('[data-share-text]').click()
+    await flush()
+    expect(nav.clipboard.writeText).toHaveBeenLastCalledWith('Fighter, Cleric (1 HD)')
+  })
+
+  it('copies the link', async () => {
+    await create().open(target)
+
+    find('[data-share-copy]').click()
     await flush()
 
     expect(nav.clipboard.writeText).toHaveBeenCalledWith(target.url)
-    expect(copy.textContent).toBe('Copied!')
-    jest.advanceTimersByTime(2000)
-    expect(copy.textContent).toBe('Copy link')
   })
 
-  it('shows Share when files can be shared', () => {
-    create().open(target)
+  it('confirms a copy on its button for a while', async () => {
+    await create().open(target)
+    jest.useFakeTimers()
+    const text = find('[data-share-text]')
+    const link = find('[data-share-copy]')
+
+    text.click()
+    await flush()
+
+    expect(text.textContent).toBe('Copied!')
+    expect(link.textContent).toBe('Copy link')
+    jest.advanceTimersByTime(2000)
+    expect(text.textContent).toBe('Copy as text')
+  })
+
+  it('shows Share when files can be shared', async () => {
+    await create().open(target)
 
     expect(find('[data-share-native]').hidden).toBe(false)
     expect(nav.canShare).toHaveBeenCalledWith({ files: [expect.any(File)] })
   })
 
-  it('hides Share when files cannot be shared', () => {
+  it('hides Share when files cannot be shared', async () => {
     nav.canShare.mockReturnValue(false)
-    create().open(target)
+    await create().open(target)
 
     expect(find('[data-share-native]').hidden).toBe(true)
   })
 
-  it('hides Share in browsers without the share API', () => {
+  it('hides Share in browsers without the share API', async () => {
     const { clipboard } = nav
-    create({ clipboard } as unknown as ShareNavigator).open(target)
+    await create({ clipboard } as unknown as ShareNavigator).open(target)
 
     expect(find('[data-share-native]').hidden).toBe(true)
   })
 
-  it('shares the file and the link', async () => {
-    create().open(target)
+  it('shares the shown scroll and the link', async () => {
+    await create().open(target)
+    find('[data-share-names]').click()
+    await flush()
 
     find('[data-share-native]').click()
     await flush()
@@ -122,12 +206,13 @@ describe('ShareModal', () => {
     expect(data).toEqual({ files: [expect.any(File)], title: target.title, url: target.url })
     expect(data.files[0].name).toBe('dungeon-battle.png')
     expect(data.files[0].type).toBe('image/png')
+    expect(data.files[0].size).toBe(views.named.png.size) // the named scroll, as shown
   })
 
   it('ignores a cancelled share', async () => {
     const error = jest.spyOn(console, 'error').mockImplementation(() => {})
     nav.share.mockRejectedValue(new DOMException('', 'AbortError'))
-    create().open(target)
+    await create().open(target)
 
     find('[data-share-native]').click()
     await flush()
@@ -138,7 +223,7 @@ describe('ShareModal', () => {
   it('logs a failed share', async () => {
     const error = jest.spyOn(console, 'error').mockImplementation(() => {})
     nav.share.mockRejectedValue(new Error('denied'))
-    create().open(target)
+    await create().open(target)
 
     find('[data-share-native]').click()
     await flush()

@@ -1,22 +1,26 @@
 import { messages } from '../services/messages/MessageService'
 import { el, onClick, query } from '../utils/dom'
-import type { IShareModal, ShareNavigator, ShareTarget } from './IShareModal'
+import type { IShareModal, ScrollView, ShareNavigator, ShareTarget } from './IShareModal'
 import { bindModal } from './modal'
 
 type ObjectUrls = Pick<typeof URL, 'createObjectURL' | 'revokeObjectURL'>
 
-// Shows the results scroll with buttons to share it, download it or copy the link to the battle
+// Shows the results scroll with buttons to name the characters on it, share it, download it, copy it as text or copy
+// the link to the battle
 export class ShareModal implements IShareModal {
   private static readonly FILE_NAME: string = 'dungeon-battle.png'
   private static readonly COPIED_MS: number = 2000
 
   private readonly image: HTMLImageElement
+  private readonly namesButton: HTMLButtonElement
   private readonly shareButton: HTMLButtonElement
-  private readonly copyButton: HTMLButtonElement
-  private readonly copyLabel: string
+  // the label of each copy button, restored after "Copied!"
+  private readonly copyLabels: Map<HTMLButtonElement, string> = new Map()
+  private readonly copiedTimers: Map<HTMLButtonElement, ReturnType<typeof setTimeout>> = new Map()
   private target: ShareTarget | null = null
+  private view: ScrollView | null = null
   private imageUrl: string | null = null
-  private copiedTimer: ReturnType<typeof setTimeout> | null = null
+  private useNames: boolean = false
 
   constructor(
     private readonly dialog: HTMLDialogElement,
@@ -24,41 +28,72 @@ export class ShareModal implements IShareModal {
     private readonly urls: ObjectUrls = URL,
   ) {
     this.image = query(dialog, '[data-share-image]')
+    this.namesButton = query(dialog, '[data-share-names]')
     this.shareButton = query(dialog, '[data-share-native]')
-    this.copyButton = query(dialog, '[data-share-copy]')
-    this.copyLabel = this.copyButton.textContent ?? ''
+    const textButton = query<HTMLButtonElement>(dialog, '[data-share-text]')
+    const linkButton = query<HTMLButtonElement>(dialog, '[data-share-copy]')
 
     bindModal(dialog, [])
+    onClick(this.namesButton, () => void this.toggleNames())
     onClick(this.shareButton, () => this.share())
     onClick(query(dialog, '[data-share-download]'), () => this.download())
-    onClick(this.copyButton, () => this.copy())
+    onClick(textButton, () => this.copy(textButton, this.view?.text ?? null))
+    onClick(linkButton, () => this.copy(linkButton, this.target?.url ?? null))
   }
 
-  open(target: ShareTarget): void {
+  async open(target: ShareTarget): Promise<void> {
+    const view = await target.draw(false)
     this.target = target
-    if (this.imageUrl !== null) {
-      this.urls.revokeObjectURL(this.imageUrl)
-    }
-    this.imageUrl = this.urls.createObjectURL(target.png)
-    this.image.src = this.imageUrl
-    this.shareButton.hidden = !this.canShareFiles(target)
+    this.setNames(false)
+    this.show(view)
+    this.shareButton.hidden = !this.canShareFiles(view)
     this.dialog.showModal()
   }
 
-  private canShareFiles(target: ShareTarget): boolean {
+  private async toggleNames(): Promise<void> {
+    if (this.target === null) {
+      return
+    }
+    const useNames = !this.useNames
+    this.namesButton.disabled = true
+    try {
+      this.show(await this.target.draw(useNames))
+      this.setNames(useNames)
+    } catch (err) {
+      console.error(err)
+    } finally {
+      this.namesButton.disabled = false
+    }
+  }
+
+  private setNames(useNames: boolean): void {
+    this.useNames = useNames
+    this.namesButton.setAttribute('aria-pressed', String(useNames))
+  }
+
+  private show(view: ScrollView): void {
+    this.view = view
+    if (this.imageUrl !== null) {
+      this.urls.revokeObjectURL(this.imageUrl)
+    }
+    this.imageUrl = this.urls.createObjectURL(view.png)
+    this.image.src = this.imageUrl
+  }
+
+  private canShareFiles(view: ScrollView): boolean {
     return (
       typeof this.nav.share === 'function' &&
       typeof this.nav.canShare === 'function' &&
-      this.nav.canShare({ files: [this.file(target)] })
+      this.nav.canShare({ files: [this.file(view)] })
     )
   }
 
   private share(): void {
-    if (this.target === null || !this.nav.share) {
+    if (this.target === null || this.view === null || !this.nav.share) {
       return
     }
     const { title, url } = this.target
-    this.nav.share({ files: [this.file(this.target)], title, url }).catch((err: unknown) => {
+    this.nav.share({ files: [this.file(this.view)], title, url }).catch((err: unknown) => {
       // the user closed the share sheet
       if (!(err instanceof DOMException && err.name === 'AbortError')) {
         console.error(err)
@@ -76,28 +111,32 @@ export class ShareModal implements IShareModal {
     link.click()
   }
 
-  private copy(): void {
-    if (this.target === null) {
+  private copy(button: HTMLButtonElement, text: string | null): void {
+    if (text === null) {
       return
     }
-    this.nav.clipboard.writeText(this.target.url).then(
-      () => this.showCopied(),
+    this.nav.clipboard.writeText(text).then(
+      () => this.showCopied(button),
       (err: unknown) => console.error(err),
     )
   }
 
-  private showCopied(): void {
-    if (this.copiedTimer !== null) {
-      clearTimeout(this.copiedTimer)
+  private showCopied(button: HTMLButtonElement): void {
+    if (!this.copyLabels.has(button)) {
+      this.copyLabels.set(button, button.textContent ?? '')
     }
-    this.copyButton.textContent = messages.t('share.copied')
-    this.copiedTimer = setTimeout(() => {
-      this.copyButton.textContent = this.copyLabel
-      this.copiedTimer = null
-    }, ShareModal.COPIED_MS)
+    clearTimeout(this.copiedTimers.get(button))
+    button.textContent = messages.t('share.copied')
+    this.copiedTimers.set(
+      button,
+      setTimeout(() => {
+        button.textContent = this.copyLabels.get(button) ?? ''
+        this.copiedTimers.delete(button)
+      }, ShareModal.COPIED_MS),
+    )
   }
 
-  private file({ png }: ShareTarget): File {
+  private file({ png }: ScrollView): File {
     return new File([png], ShareModal.FILE_NAME, { type: 'image/png' })
   }
 }

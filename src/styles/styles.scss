@@ -501,6 +501,15 @@ abbr:hover {
   @apply flex-wrap justify-center;
 }
 
+/* a toggle: pressed, it looks like the main buttons */
+.share-modal__names[aria-pressed='true'] {
+  background: var(--sub-color);
+
+  &:hover {
+    background: var(--sub-color-focus);
+  }
+}
+
 /* stays in place while a long help text scrolls */
 .help-modal__header {
   @apply sticky top-0 -mx-4 -mt-4 px-4 pt-4 sm:-mx-6 sm:-mt-6 sm:px-6 sm:pt-6 mb-2 pb-2 flex justify-between items-start;
