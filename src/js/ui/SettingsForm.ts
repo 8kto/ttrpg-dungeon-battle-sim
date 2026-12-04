@@ -25,7 +25,7 @@ export class SettingsForm {
 
   read(): SimulationSettings {
     return {
-      battleCount: Math.max(1, parseInt(this.battleCount.value, 10) || 1),
+      battleCount: this.readBattleCount(),
       biasMonsters: parseNumber(this.biasMonstersInput.value),
       biasPlayers: parseNumber(this.biasPlayersInput.value),
       initiative: Initiative[this.initiativeSelect.value as keyof typeof Initiative],
@@ -52,7 +52,7 @@ export class SettingsForm {
 
   toConfig(): GlobalConfig {
     return {
-      battleCount: parseInt(this.battleCount.value, 10),
+      battleCount: this.readBattleCount(),
       biasMonsters: parseInt(this.biasMonstersInput.value, 10),
       biasPlayers: parseInt(this.biasPlayersInput.value, 10),
       initiative: this.initiativeSelect.value,
@@ -61,6 +61,11 @@ export class SettingsForm {
       strategy: this.strategySelect.value,
       targeting: this.targetingSelect.value,
     }
+  }
+
+  // at least 1 battle runs; exports and shared links say so too
+  private readBattleCount(): number {
+    return Math.max(1, parseInt(this.battleCount.value, 10) || 1)
   }
 
   applyConfig(config: Partial<GlobalConfig>): void {
