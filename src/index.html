@@ -66,11 +66,11 @@
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-x-8 mt-4 sm:mt-6">
         <!-- Players & Henchmen -->
         <section id="players-section" class="mb-8">
-          <h2 class="text-2xl">Players & Henchmen</h2>
+          <h2 class="text-2xl">Characters & Henchmen</h2>
 
           <div class="flex flex-wrap justify-between items-center gap-2 mb-2">
             <div class="flex flex-wrap gap-1">
-              <button id="add-player" class="primary-button mid-button">Add Player</button>
+              <button id="add-player" class="primary-button mid-button">Add Character</button>
               <button id="add-henchman" class="primary-button mid-button">Add Henchman</button>
               <button id="clear-players" class="secondary-button mid-button">Clear</button>
             </div>
@@ -699,9 +699,10 @@
 
           <h3>Share</h3>
           <p>
-            After a simulation, <b>Share</b> writes the verdict and the win percentages on a scroll: download it as a
-            picture or send it. The link opens the same sides and settings and runs the battles again, so the numbers
-            come out close, not the same.
+            After a simulation, <b>Share</b> writes the verdict, the win percentages and the sides on a scroll: download
+            it as a picture, send it or copy it as text. The sides are grouped by hit dice and attacks;
+            <b>Use names</b> writes the names of the characters and monsters instead of counting them. The link opens
+            the same sides and settings and runs the battles again, so the numbers come out close, not the same.
           </p>
 
           <h3>Config</h3>
@@ -723,8 +724,18 @@
           <img class="share-modal__scroll" data-share-image alt="Simulation results written on a scroll" />
 
           <div class="help-modal__actions share-modal__actions">
+            <button
+              type="button"
+              class="secondary-button mid-button share-modal__names"
+              aria-pressed="false"
+              title="Write the names of the characters and monsters on the scroll"
+              data-share-names
+            >
+              Use names
+            </button>
             <button type="button" class="primary-button mid-button" data-share-native hidden>Share</button>
             <button type="button" class="secondary-button mid-button" data-share-download>Download PNG</button>
+            <button type="button" class="secondary-button mid-button" data-share-text>Copy as text</button>
             <button type="button" class="secondary-button mid-button" data-share-copy>Copy link</button>
           </div>
         </div>

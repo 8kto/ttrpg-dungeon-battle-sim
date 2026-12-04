@@ -96,28 +96,35 @@ export const catalog = {
     namedEffect: '{name} ({effect})',
   },
   share: {
-    battles: '{completed} battles · {strategy}',
-    battlesOf: '{completed} of {runs} battles · {strategy}',
+    characters: {
+      many: '{count} characters',
+      one: '1 character',
+    },
     copied: 'Copied!',
     draws: 'Draws {percent}%',
     errors: {
       damaged: 'the link is damaged or incomplete',
     },
+    // characters of a side with the same hit dice and attacks, e.g. "4 characters of 1 HD"
+    group: '{side} of {stats}',
+    hitDice: '{count} HD',
+    hitDiceAndAttacks: '{hd}, {attacks} attacks',
     linkFailed: 'Could not open the shared battle:\n{errors}',
     monsters: {
       many: '{count} monsters',
       one: '1 monster',
     },
-    players: {
-      many: '{count} players',
-      one: '1 player',
-    },
+    more: '…and {count} more',
+    // the same group named, e.g. "Fighter, Cleric (1 HD)"
+    namedGroup: '{names} ({stats})',
     renderFailed: 'Could not draw the scroll: {error}',
     risk: 'The party falls in about 1 battle of {battles}',
-    sides: '{players} vs {monsters}',
+    simulated: 'Battle was simulated {count} times on',
+    simulatedOnce: 'Battle was simulated once on',
     site: 'dungeon-battle.ivlev.blog',
     survivors: 'Survivors {percent}%',
     title: 'Dungeon battle: {verdict}',
+    vs: 'vs',
     winRate: 'Players win {players}% · Monsters {monsters}%',
   },
   sides: {
