@@ -105,6 +105,32 @@ describe('ShareModal', () => {
     expect(find('[data-share-names]').getAttribute('aria-pressed')).toBe('false')
   })
 
+  it('drops names that come after the next battle was opened', async () => {
+    const modal = create()
+    await modal.open(target)
+    let named = (_view: ScrollView): void => {}
+    draw.mockImplementationOnce(() => new Promise<ScrollView>((resolve) => (named = resolve)))
+    const names = find<HTMLButtonElement>('[data-share-names]')
+    names.click()
+    await flush()
+
+    const next: ShareTarget = {
+      ...target,
+      draw: jest.fn(async () => views.counted),
+      url: 'https://example.test/#s=next',
+    }
+    await modal.open(next)
+    named(views.named)
+    await flush()
+
+    expect(urls.createObjectURL).toHaveBeenLastCalledWith(views.counted.png)
+    expect(names.getAttribute('aria-pressed')).toBe('false')
+    expect(names.disabled).toBe(false)
+    find('[data-share-text]').click()
+    await flush()
+    expect(nav.clipboard.writeText).toHaveBeenLastCalledWith(views.counted.text)
+  })
+
   it('keeps the scroll when it cannot be redrawn', async () => {
     const error = jest.spyOn(console, 'error').mockImplementation(() => {})
     await create().open(target)

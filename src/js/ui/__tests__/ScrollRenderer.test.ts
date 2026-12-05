@@ -141,12 +141,19 @@ describe('ScrollRenderer', () => {
 
   it('keeps the text inside the scroll', async () => {
     const { renderer, texts } = setup()
-    const side = (name: string): string[] => [
-      ...Array.from({ length: 4 }, (_, i) => `${name} the Unreasonably Long-Named ${i + 1} (12HD, 3 attacks)`),
+    // the most lines ScrollSummaryBuilder gives, one of them wrapped
+    const side = (name: string, first: string): string[] => [
+      first,
+      ...[3, 4].map((n) => `${name} the Unreasonably Long-Named ${n} (12HD, 3 attacks)`),
       '…and 5 more',
     ]
+    const players = side('Player', 'Player the Unreasonably Long-Named 1 (12HD, 3 attacks)')
+    const monsters = side(
+      'Monster',
+      'Monster the Unreasonably Long-Named 1, Monster the Unreasonably Long-Named 2 (12HD, 3 attacks)',
+    )
 
-    await renderer.render({ ...summary, sides: [...side('Player'), 'vs', ...side('Monster')] })
+    await renderer.render({ ...summary, sides: [...players, 'vs', ...monsters] })
 
     const { bottom, left, right, top } = ScrollRenderer.TEXT_BOX
     texts.forEach(({ size, text, x, y }) => {
@@ -156,10 +163,28 @@ describe('ScrollRenderer', () => {
       expect(y).toBeGreaterThan(top)
       expect(y).toBeLessThanOrEqual(bottom)
     })
+    const [footer] = texts.slice(-2)
+    texts.slice(0, -2).forEach(({ y }) => expect(y).toBeLessThan(footer.y - footer.size))
     // nothing is cut: shrunk or wrapped, every character is on the scroll
     const written = texts.map(({ text }) => text).join(' ')
+    expect(written).toContain('Monster the Unreasonably Long-Named 2 (12HD, 3 attacks)')
     expect(written).toContain('Player the Unreasonably Long-Named 4 (12HD, 3 attacks)')
     expect(written).toContain('Monster the Unreasonably Long-Named 4 (12HD, 3 attacks)')
+    expect(written).toContain('…and 5 more vs')
+    expect(texts[texts.length - 3].text).toBe('…and 5 more')
+  })
+
+  it('cuts a text too long even for the smallest letters above the footer', async () => {
+    const { renderer, texts } = setup()
+    const side = Array.from({ length: 12 }, (_, i) => `Goblin ${i + 1}, Hobgoblin ${i + 1}, Bugbear ${i + 1} (1 HD)`)
+
+    await renderer.render({ ...summary, sides: [...side, 'vs', ...side] })
+
+    const [footer] = texts.slice(-2)
+    const body = texts.slice(0, -2)
+    body.forEach(({ size, y }) => expect(y + size * 0.35).toBeLessThan(footer.y - footer.size))
+    expect(body[body.length - 1].text).toBe('…')
+    expect(body.map(({ text }) => text)).toContain('Goblin 1, Hobgoblin 1, Bugbear 1 (1 HD)')
   })
 
   it('starts the text right below the top of the scroll', async () => {

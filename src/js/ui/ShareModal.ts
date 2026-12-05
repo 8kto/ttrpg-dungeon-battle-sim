@@ -21,6 +21,9 @@ export class ShareModal implements IShareModal {
   private view: ScrollView | null = null
   private imageUrl: string | null = null
   private useNames: boolean = false
+  // counts the draws: a draw that resolves after a newer one started, e.g. names asked for the previous battle, is
+  // dropped
+  private draws: number = 0
 
   constructor(
     private readonly dialog: HTMLDialogElement,
@@ -42,9 +45,14 @@ export class ShareModal implements IShareModal {
   }
 
   async open(target: ShareTarget): Promise<void> {
+    const draw = ++this.draws
     const view = await target.draw(false)
+    if (draw !== this.draws) {
+      return
+    }
     this.target = target
     this.setNames(false)
+    this.namesButton.disabled = false
     this.show(view)
     this.shareButton.hidden = !this.canShareFiles(view)
     this.dialog.showModal()
@@ -55,14 +63,21 @@ export class ShareModal implements IShareModal {
       return
     }
     const useNames = !this.useNames
+    const draw = ++this.draws
     this.namesButton.disabled = true
     try {
-      this.show(await this.target.draw(useNames))
+      const view = await this.target.draw(useNames)
+      if (draw !== this.draws) {
+        return
+      }
+      this.show(view)
       this.setNames(useNames)
     } catch (err) {
       console.error(err)
     } finally {
-      this.namesButton.disabled = false
+      if (draw === this.draws) {
+        this.namesButton.disabled = false
+      }
     }
   }
 

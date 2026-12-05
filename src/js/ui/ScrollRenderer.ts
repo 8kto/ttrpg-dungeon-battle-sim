@@ -35,6 +35,8 @@ export class ScrollRenderer implements IScrollRenderer {
   // a long text is drawn smaller, down to this share of the sizes above
   private static readonly MIN_SCALE: number = 0.6
   private static readonly SCALE_STEP: number = 0.05
+  // ends the text cut at the smallest scale
+  private static readonly ELLIPSIS: string = '…'
 
   private assets: Promise<CanvasImageSource> | null = null
 
@@ -115,7 +117,7 @@ export class ScrollRenderer implements IScrollRenderer {
     ScrollRenderer.fillLine(ctx, { family: BODY_FONT, size: SITE_SIZE, text: summary.site }, center, bottom)
   }
 
-  // the largest layout that fits the height, or the smallest one
+  // the largest layout that fits the height, or the smallest one cut to the height
   private static fit(ctx: CanvasRenderingContext2D, summary: ScrollSummary, width: number, height: number): Row[] {
     let scale = 1
     let rows = ScrollRenderer.layout(ctx, summary, width, scale)
@@ -124,7 +126,23 @@ export class ScrollRenderer implements IScrollRenderer {
       rows = ScrollRenderer.layout(ctx, summary, width, scale)
     }
 
-    return rows
+    return ScrollRenderer.cut(rows, height)
+  }
+
+  // drops the rows below the height; the last line left becomes "…", so the text doesn't run over the footer
+  private static cut(rows: Row[], height: number): Row[] {
+    let used = 0
+    const overflow = rows.findIndex((row) => (used += ScrollRenderer.rowHeight(row)) > height)
+    if (overflow === -1) {
+      return rows
+    }
+    const kept = rows.slice(0, overflow)
+    const last = kept.findLastIndex((row) => !('divider' in row))
+    if (last === -1) {
+      return []
+    }
+
+    return [...kept.slice(0, last), { ...(kept[last] as Line), text: ScrollRenderer.ELLIPSIS }]
   }
 
   private static layout(ctx: CanvasRenderingContext2D, summary: ScrollSummary, width: number, scale: number): Row[] {

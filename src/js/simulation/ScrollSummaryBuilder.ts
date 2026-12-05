@@ -9,8 +9,11 @@ import { getVerdict } from './verdict'
 
 // The same numbers as the log summary, worded for the shared image, with the sides that fought
 export class ScrollSummaryBuilder implements IScrollSummaryBuilder {
-  // lines of a side; a side of more groups ends with "…and N more"
-  private static readonly MAX_SIDE_LINES: number = 5
+  // lines of a side; a side of more groups ends with "…and N more". Both sides at most fit the scroll at its smallest
+  // letters (ScrollRenderer), with room for a wrapped line
+  private static readonly MAX_SIDE_LINES: number = 4
+  // names of a group; a larger group is counted, as without names
+  private static readonly MAX_NAMES: number = 3
 
   constructor(private readonly parser: IDamageParser = new DamageParser()) {}
 
@@ -61,7 +64,8 @@ export class ScrollSummaryBuilder implements IScrollSummaryBuilder {
     ]
   }
 
-  // "4 characters of 1 HD" or "Fighter, Cleric (1 HD)": a line per group, in the order the characters come
+  // "4 characters of 1 HD" or "Fighter, Cleric (1 HD)": a line per group, in the order the characters come. A group
+  // of more than MAX_NAMES is counted even with names
   private side(characters: ICharacter[], useNames: boolean, kind: 'characters' | 'monsters'): string[] {
     const groups = new Map<string, string[]>()
     characters.forEach((character) => {
@@ -70,7 +74,7 @@ export class ScrollSummaryBuilder implements IScrollSummaryBuilder {
     })
 
     const lines = Array.from(groups, ([stats, names]) =>
-      useNames
+      useNames && names.length <= ScrollSummaryBuilder.MAX_NAMES
         ? messages.t('share.namedGroup', { names: names.join(', '), stats })
         : messages.t('share.group', { side: this.count(kind, names.length), stats }),
     )

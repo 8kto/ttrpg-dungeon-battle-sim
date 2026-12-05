@@ -87,12 +87,25 @@ describe('ScrollSummaryBuilder', () => {
 
   it('names the characters of each group on demand', () => {
     const monsters = [char('Goblin', 1), char('Ogre', 4, 'd8, d8'), char('Hobgoblin', 1)]
+    const players = [...party.slice(0, 2), char('Magic User', 1, 'd4, d4')]
 
-    expect(builder.build(lost, { monsters, players: party }, true)?.sides).toEqual([
-      'Fighter, Cleric, Thief, Magic User (1 HD)',
+    expect(builder.build(lost, { monsters, players }, true)?.sides).toEqual([
+      'Fighter, Cleric (1 HD)',
+      'Magic User (1 HD, 2 attacks)',
       'vs',
       'Goblin, Hobgoblin (1 HD)',
       'Ogre (4 HD, 2 attacks)',
+    ])
+  })
+
+  it('counts a group of more than 3 even with names', () => {
+    const monsters = [char('Goblin', 1), char('Goblin 2', 1), char('Goblin 3', 1), char('Goblin 4', 1)]
+    const players = party.slice(0, 3)
+
+    expect(builder.build(lost, { monsters, players }, true)?.sides).toEqual([
+      'Fighter, Cleric, Thief (1 HD)',
+      'vs',
+      '4 monsters of 1 HD',
     ])
   })
 
@@ -105,8 +118,7 @@ describe('ScrollSummaryBuilder', () => {
       '1 monster of 1 HD',
       '1 monster of 2 HD',
       '1 monster of 3 HD',
-      '1 monster of 4 HD',
-      '…and 4 more',
+      '…and 5 more',
     ])
   })
 
