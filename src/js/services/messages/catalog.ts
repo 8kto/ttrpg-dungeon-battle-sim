@@ -101,6 +101,7 @@ export const catalog = {
       one: '1 character',
     },
     copied: 'Copied!',
+    copyFailed: 'Could not copy: {error}',
     draws: 'Draws {percent}%',
     errors: {
       damaged: 'the link is damaged or incomplete',
@@ -119,6 +120,7 @@ export const catalog = {
     namedGroup: '{names} ({stats})',
     renderFailed: 'Could not draw the scroll: {error}',
     risk: 'The party falls in about 1 battle of {battles}',
+    shareFailed: 'Could not share the scroll: {error}',
     simulated: 'Battle was simulated {count} times on',
     simulatedOnce: 'Battle was simulated once on',
     site: 'dungeon-battle.ivlev.blog',

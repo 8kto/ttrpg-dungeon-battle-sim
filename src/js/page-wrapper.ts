@@ -37,6 +37,7 @@ import { bindTabs } from './ui/tabs'
 import { addTraitAttacks } from './utils/addTraitAttacks'
 import { byId, onClick } from './utils/dom'
 import { applyFeatureFlagClasses } from './utils/featureFlags'
+import { errorMessage } from './utils/text'
 
 document.addEventListener('DOMContentLoaded', (): void => {
   applyFeatureFlagClasses(window.location.search, document.body)
@@ -57,6 +58,12 @@ document.addEventListener('DOMContentLoaded', (): void => {
   const monsterNameProvider = new NameProvider(MonsterNamesChunks)
 
   const logger = new Logger('result-log')
+  const logTabBtn = byId('tab-log-btn')
+  // errors go to the log, which is shown even if the config tab is open
+  const reportError = (message: string): void => {
+    logTabBtn.click()
+    logger.warn(message)
+  }
   const runner = new SimulationRunner()
   const summaryFormatter = new SummaryFormatter()
   const settingsValidator = new SettingsValidator()
@@ -65,7 +72,7 @@ document.addEventListener('DOMContentLoaded', (): void => {
   const scrollBuilder = new ScrollSummaryBuilder()
   const shareCodec = new ShareLinkCodec()
   const scrollRenderer = new ScrollRenderer()
-  const shareModal = new ShareModal(byId('share-modal'))
+  const shareModal = new ShareModal(byId('share-modal'), reportError)
 
   // the last simulation that has a verdict to share: its results, sides and config; null when there is none
   let lastResult: {
@@ -116,7 +123,7 @@ document.addEventListener('DOMContentLoaded', (): void => {
   })
 
   bindTabs([
-    { button: byId('tab-log-btn'), panel: byId('tab-log') },
+    { button: logTabBtn, panel: byId('tab-log') },
     { button: byId('tab-config-btn'), panel: byId('tab-config') },
   ])
 
@@ -140,7 +147,7 @@ document.addEventListener('DOMContentLoaded', (): void => {
   onClick(byId('import-config'), () => {
     const result = configParser.parse(configArea.value)
     if (!result.ok) {
-      alert(messages.t('config.importFailed', { errors: result.errors.join('\n') }))
+      reportError(messages.t('config.importFailed', { errors: result.errors.join('\n') }))
 
       return
     }
@@ -231,12 +238,13 @@ document.addEventListener('DOMContentLoaded', (): void => {
         })
         .forEach((line) => logger.warn(line))
 
+      // a stopped run is not shared: its verdict rests on fewer battles than were asked for
       const context = { monsters: request.monsters, players: request.players }
-      const summary = scrollBuilder.build(stats, context)
+      const summary = aborted ? null : scrollBuilder.build(stats, context)
       setLastResult(summary === null ? null : { config, context, stats, verdict: summary.verdict })
     } catch (err) {
       console.error(err)
-      logger.warn(messages.t('simulation.failed', { error: err instanceof Error ? err.message : String(err) }))
+      logger.warn(messages.t('simulation.failed', { error: errorMessage(err) }))
     } finally {
       stopProgressDisplay()
       releaseUiAfterSimulation()
@@ -272,7 +280,7 @@ document.addEventListener('DOMContentLoaded', (): void => {
       })
     } catch (err) {
       console.error(err)
-      alert(messages.t('share.renderFailed', { error: err instanceof Error ? err.message : String(err) }))
+      reportError(messages.t('share.renderFailed', { error: errorMessage(err) }))
     } finally {
       document.body.style.cursor = 'default'
       shareBtn.disabled = lastResult === null
@@ -288,7 +296,7 @@ document.addEventListener('DOMContentLoaded', (): void => {
     // a reload keeps the user's edits instead of the shared battle, and doesn't repeat an error
     history.replaceState(null, '', window.location.pathname + window.location.search)
     if (!result.ok) {
-      alert(messages.t('share.linkFailed', { errors: result.errors.join('\n') }))
+      reportError(messages.t('share.linkFailed', { errors: result.errors.join('\n') }))
 
       return
     }

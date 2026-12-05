@@ -11,6 +11,13 @@ export type ShareNavigator = {
   share?: (data?: ShareData) => Promise<void>
 }
 
+// what failed in the modal: the key of its message in the catalog
+export enum ShareError {
+  Copy = 'share.copyFailed',
+  Render = 'share.renderFailed',
+  Share = 'share.shareFailed',
+}
+
 export interface IShareModal {
   // draws the scroll without names, then opens the dialog; rejects when the scroll can't be drawn
   open(target: ShareTarget): Promise<void>

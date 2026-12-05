@@ -17,6 +17,7 @@ describe('ShareModal', () => {
   let nav: { canShare: jest.Mock; clipboard: { writeText: jest.Mock }; share: jest.Mock }
   let urls: { createObjectURL: jest.Mock; revokeObjectURL: jest.Mock }
   let draw: jest.Mock<Promise<ScrollView>, [boolean]>
+  let report: jest.Mock<void, [string]>
   let target: ShareTarget
   const views: Record<'named' | 'counted', ScrollView> = {
     counted: { png: new Blob(['counted'], { type: 'image/png' }), text: '4 characters of 1 HD' },
@@ -25,7 +26,7 @@ describe('ShareModal', () => {
   const find = <T extends HTMLElement>(selector: string): T => dialog.querySelector(selector) as T
   const image = (): string => find<HTMLImageElement>('[data-share-image]').getAttribute('src') ?? ''
   const create = (navigator: ShareNavigator = nav as unknown as ShareNavigator): ShareModal =>
-    new ShareModal(dialog, navigator, urls)
+    new ShareModal(dialog, report, navigator, urls)
   // lets the promise callbacks of a click run
   const flush = async (): Promise<void> => {
     for (let i = 0; i < 5; i++) {
@@ -46,6 +47,7 @@ describe('ShareModal', () => {
       clipboard: { writeText: jest.fn(async () => {}) },
       share: jest.fn(async () => {}),
     }
+    report = jest.fn()
     draw = jest.fn(async (useNames: boolean) => (useNames ? views.named : views.counted))
     target = { draw, title: 'Dungeon battle: Victory', url: 'https://example.test/#s=abc' }
   })
@@ -131,7 +133,7 @@ describe('ShareModal', () => {
     expect(nav.clipboard.writeText).toHaveBeenLastCalledWith(views.counted.text)
   })
 
-  it('keeps the scroll when it cannot be redrawn', async () => {
+  it('keeps the scroll and reports when it cannot be redrawn', async () => {
     const error = jest.spyOn(console, 'error').mockImplementation(() => {})
     await create().open(target)
     draw.mockRejectedValueOnce(new Error('no fonts'))
@@ -141,6 +143,7 @@ describe('ShareModal', () => {
     await flush()
 
     expect(error).toHaveBeenCalled()
+    expect(report).toHaveBeenCalledWith('Could not draw the scroll: no fonts')
     expect(image()).toBe('blob:1')
     expect(names.getAttribute('aria-pressed')).toBe('false')
     expect(names.disabled).toBe(false)
@@ -182,6 +185,19 @@ describe('ShareModal', () => {
     await flush()
 
     expect(nav.clipboard.writeText).toHaveBeenCalledWith(target.url)
+  })
+
+  it('reports a failed copy and keeps the label of its button', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {})
+    nav.clipboard.writeText.mockRejectedValue(new Error('not allowed'))
+    await create().open(target)
+    const link = find('[data-share-copy]')
+
+    link.click()
+    await flush()
+
+    expect(report).toHaveBeenCalledWith('Could not copy: not allowed')
+    expect(link.textContent).toBe('Copy link')
   })
 
   it('confirms a copy on its button for a while', async () => {
@@ -244,9 +260,10 @@ describe('ShareModal', () => {
     await flush()
 
     expect(error).not.toHaveBeenCalled()
+    expect(report).not.toHaveBeenCalled()
   })
 
-  it('logs a failed share', async () => {
+  it('reports a failed share', async () => {
     const error = jest.spyOn(console, 'error').mockImplementation(() => {})
     nav.share.mockRejectedValue(new Error('denied'))
     await create().open(target)
@@ -255,5 +272,6 @@ describe('ShareModal', () => {
     await flush()
 
     expect(error).toHaveBeenCalled()
+    expect(report).toHaveBeenCalledWith('Could not share the scroll: denied')
   })
 })

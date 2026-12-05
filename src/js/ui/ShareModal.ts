@@ -1,12 +1,14 @@
 import { messages } from '../services/messages/MessageService'
 import { el, onClick, query } from '../utils/dom'
+import { errorMessage } from '../utils/text'
 import type { IShareModal, ScrollView, ShareNavigator, ShareTarget } from './IShareModal'
+import { ShareError } from './IShareModal'
 import { bindModal } from './modal'
 
 type ObjectUrls = Pick<typeof URL, 'createObjectURL' | 'revokeObjectURL'>
 
 // Shows the results scroll with buttons to name the characters on it, share it, download it, copy it as text or copy
-// the link to the battle
+// the link to the battle. Errors are reported in words, to show on the page
 export class ShareModal implements IShareModal {
   private static readonly FILE_NAME: string = 'dungeon-battle.png'
   private static readonly COPIED_MS: number = 2000
@@ -27,6 +29,7 @@ export class ShareModal implements IShareModal {
 
   constructor(
     private readonly dialog: HTMLDialogElement,
+    private readonly report: (message: string) => void,
     private readonly nav: ShareNavigator = navigator,
     private readonly urls: ObjectUrls = URL,
   ) {
@@ -73,7 +76,7 @@ export class ShareModal implements IShareModal {
       this.show(view)
       this.setNames(useNames)
     } catch (err) {
-      console.error(err)
+      this.fail(ShareError.Render, err)
     } finally {
       if (draw === this.draws) {
         this.namesButton.disabled = false
@@ -111,7 +114,7 @@ export class ShareModal implements IShareModal {
     this.nav.share({ files: [this.file(this.view)], title, url }).catch((err: unknown) => {
       // the user closed the share sheet
       if (!(err instanceof DOMException && err.name === 'AbortError')) {
-        console.error(err)
+        this.fail(ShareError.Share, err)
       }
     })
   }
@@ -132,8 +135,13 @@ export class ShareModal implements IShareModal {
     }
     this.nav.clipboard.writeText(text).then(
       () => this.showCopied(button),
-      (err: unknown) => console.error(err),
+      (err: unknown) => this.fail(ShareError.Copy, err),
     )
+  }
+
+  private fail(failure: ShareError, err: unknown): void {
+    console.error(err)
+    this.report(messages.t(failure, { error: errorMessage(err) }))
   }
 
   private showCopied(button: HTMLButtonElement): void {

@@ -109,6 +109,17 @@ describe('ScrollSummaryBuilder', () => {
     ])
   })
 
+  it('counts a group with a nameless character even with names', () => {
+    const monsters = [char('Goblin', 1), char(' ', 1), char('Ogre', 4, 'd8, d8')]
+
+    expect(builder.build(lost, { monsters, players: party.slice(0, 2) }, true)?.sides).toEqual([
+      'Fighter, Cleric (1 HD)',
+      'vs',
+      '2 monsters of 1 HD',
+      'Ogre (4 HD, 2 attacks)',
+    ])
+  })
+
   it('shortens a side of many groups to fit the scroll', () => {
     const monsters = [1, 2, 3, 4, 5, 6, 6, 6].map((hd) => char('Undead', hd))
 
