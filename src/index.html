@@ -66,11 +66,11 @@
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-x-8 mt-4 sm:mt-6">
         <!-- Players & Henchmen -->
         <section id="players-section" class="mb-8">
-          <h2 class="text-2xl">Players & Henchmen</h2>
+          <h2 class="text-2xl">Characters & Henchmen</h2>
 
           <div class="flex flex-wrap justify-between items-center gap-2 mb-2">
             <div class="flex flex-wrap gap-1">
-              <button id="add-player" class="primary-button mid-button">Add Player</button>
+              <button id="add-player" class="primary-button mid-button">Add Character</button>
               <button id="add-henchman" class="primary-button mid-button">Add Henchman</button>
               <button id="clear-players" class="secondary-button mid-button">Clear</button>
             </div>
@@ -487,6 +487,16 @@
             >
               Stop
             </button>
+
+            <!-- Share results -->
+            <button
+              disabled
+              id="share-results"
+              class="secondary-button flex-1 sm:flex-none sm:w-32 h-10"
+              title="Share the results as an image and a link"
+            >
+              Share
+            </button>
           </div>
         </div>
 
@@ -676,6 +686,10 @@
           <ul>
             <li><b>Players win / Monsters win</b>: share of battles won by each side</li>
             <li>
+              <b>Verdict</b>: how the fight is balanced, by the players' share of the battles that had a winner. When
+              the players are favoured, it also tells how often the party still falls
+            </li>
+            <li>
               <b>Avg Players survivors</b>: share of players alive after a won battle; petrified ones don't count. A
               side whose combatants are all dead or petrified loses
             </li>
@@ -683,10 +697,46 @@
             <li>Effect lines: how often each special effect hit or was saved against</li>
           </ul>
 
+          <h3>Share</h3>
+          <p>
+            After a simulation, <b>Share</b> writes the verdict, the win percentages and the sides on a scroll: download
+            it as a picture, send it or copy it as text. The sides are grouped by hit dice and attacks;
+            <b>Use names</b> writes the names of the characters and monsters instead of counting them. The link opens
+            the same sides and settings and runs the battles again, so the numbers come out close, not the same.
+          </p>
+
           <h3>Config</h3>
           <p>Export both sides and the settings as JSON to save or share a setup, and import it back.</p>
           <div class="help-modal__actions">
             <button type="button" class="secondary-button mid-button" data-close-modal>Close</button>
+          </div>
+        </div>
+      </dialog>
+
+      <!-- Share results -->
+      <dialog id="share-modal" class="help-modal" aria-labelledby="share-modal-title">
+        <div class="help-modal__content">
+          <div class="help-modal__header">
+            <h2 id="share-modal-title">Share results</h2>
+            <button class="help-modal__close" type="button" title="Close" data-close-modal>✕</button>
+          </div>
+
+          <img class="share-modal__scroll" data-share-image alt="Simulation results written on a scroll" />
+
+          <div class="help-modal__actions share-modal__actions">
+            <button
+              type="button"
+              class="secondary-button mid-button share-modal__names"
+              aria-pressed="false"
+              title="Write the names of the characters and monsters on the scroll"
+              data-share-names
+            >
+              Use names
+            </button>
+            <button type="button" class="primary-button mid-button" data-share-native hidden>Share</button>
+            <button type="button" class="secondary-button mid-button" data-share-download>Download PNG</button>
+            <button type="button" class="secondary-button mid-button" data-share-text>Copy as text</button>
+            <button type="button" class="secondary-button mid-button" data-share-copy>Copy link</button>
           </div>
         </div>
       </dialog>

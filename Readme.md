@@ -73,5 +73,6 @@ Simulation strategies are:
 
 - Simulation can be configured with Stratege, Battles number, Biases for skipping turns for both sides, Maximum attacks allowed per figure.
 - Detailed logs for each battle and round
-- Summary of win percentages and average survivors
+- Summary of win percentages, a verdict on the balance (from Hopeless to Crushing victory, with how often the party still falls when favoured) and average survivors
 - Export and Import from JSON to restore or share settings
+- Share the results: the verdict and win percentages written on a scroll, as a PNG to download or send, and a link that opens the same battle and runs it again

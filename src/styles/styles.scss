@@ -138,10 +138,15 @@ table {
 }
 
 abbr {
-  text-underline-offset: 0.2rem;
+  text-underline-offset: 0.25rem;
 }
-abbr:hover {
-  cursor: help;
+abbr:where([title]) {
+  text-decoration: none;
+
+  &:hover {
+    cursor: help;
+    text-decoration: underline dotted;
+  }
 }
 
 #progress-bar::-webkit-progress-value {
@@ -370,6 +375,10 @@ abbr:hover {
     }
   }
 
+  &.log-backdrop--visible #result-log {
+    text-shadow: 1px 1px 10px rgb(223 223 223);
+  }
+
   &.log-backdrop--visible::after {
     opacity: var(--log-backdrop-opacity);
   }
@@ -487,6 +496,27 @@ abbr:hover {
 
 .help-modal__content {
   @apply p-4 sm:p-6;
+}
+
+/* the scroll fits the screen height, the buttons stay below it */
+.share-modal__scroll {
+  @apply block w-full h-auto mx-auto rounded;
+  max-width: 80vw;
+  max-height: 80vh;
+  object-fit: contain;
+}
+
+.share-modal__actions {
+  @apply flex-wrap justify-center;
+}
+
+/* a toggle: pressed, it looks like the main buttons */
+.share-modal__names[aria-pressed='true'] {
+  background: var(--sub-color);
+
+  &:hover {
+    background: var(--sub-color-focus);
+  }
 }
 
 /* stays in place while a long help text scrolls */
