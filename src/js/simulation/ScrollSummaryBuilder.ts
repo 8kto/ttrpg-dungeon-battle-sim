@@ -14,6 +14,9 @@ export class ScrollSummaryBuilder implements IScrollSummaryBuilder {
   private static readonly MAX_SIDE_LINES: number = 4
   // names of a group; a larger group is counted, as without names
   private static readonly MAX_NAMES: number = 3
+  // letters of the names of a group, joined; longer names are counted, so a named line fits on one line at the
+  // smallest letters and the sides keep within MAX_SIDE_LINES
+  private static readonly MAX_NAMES_LENGTH: number = 48
 
   constructor(private readonly parser: IDamageParser = new DamageParser()) {}
 
@@ -65,7 +68,8 @@ export class ScrollSummaryBuilder implements IScrollSummaryBuilder {
   }
 
   // "4 characters of 1 HD" or "Fighter, Cleric (1 HD)": a line per group, in the order the characters come. A group
-  // of more than MAX_NAMES, or with a nameless character, is counted even with names
+  // of more than MAX_NAMES, with names longer than MAX_NAMES_LENGTH or with a nameless character, is counted even
+  // with names
   private side(characters: ICharacter[], useNames: boolean, kind: 'characters' | 'monsters'): string[] {
     const groups = new Map<string, string[]>()
     characters.forEach((character) => {
@@ -73,11 +77,13 @@ export class ScrollSummaryBuilder implements IScrollSummaryBuilder {
       groups.set(stats, [...(groups.get(stats) ?? []), character.name])
     })
 
-    const lines = Array.from(groups, ([stats, names]) =>
-      useNames && ScrollSummaryBuilder.canName(names)
-        ? messages.t('share.namedGroup', { names: names.join(', '), stats })
-        : messages.t('share.group', { side: this.count(kind, names.length), stats }),
-    )
+    const lines = Array.from(groups, ([stats, names]) => {
+      const joined = names.join(', ')
+
+      return useNames && ScrollSummaryBuilder.canName(names, joined)
+        ? messages.t('share.namedGroup', { names: joined, stats })
+        : messages.t('share.group', { side: this.count(kind, names.length), stats })
+    })
     if (lines.length <= ScrollSummaryBuilder.MAX_SIDE_LINES) {
       return lines
     }
@@ -89,8 +95,12 @@ export class ScrollSummaryBuilder implements IScrollSummaryBuilder {
     return [...lines.slice(0, shown), messages.t('share.more', { count: hidden })]
   }
 
-  private static canName(names: string[]): boolean {
-    return names.length <= ScrollSummaryBuilder.MAX_NAMES && names.every((name) => name.trim() !== '')
+  private static canName(names: string[], joined: string): boolean {
+    return (
+      names.length <= ScrollSummaryBuilder.MAX_NAMES &&
+      joined.length <= ScrollSummaryBuilder.MAX_NAMES_LENGTH &&
+      names.every((name) => name.trim() !== '')
+    )
   }
 
   private count(kind: 'characters' | 'monsters', count: number): string {

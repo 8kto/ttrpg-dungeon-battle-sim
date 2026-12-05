@@ -10,6 +10,7 @@ const MARKUP = `
     <button data-share-download>Download PNG</button>
     <button data-share-text>Copy as text</button>
     <button data-share-copy>Copy link</button>
+    <p data-share-error hidden></p>
   </dialog>`
 
 describe('ShareModal', () => {
@@ -17,16 +18,20 @@ describe('ShareModal', () => {
   let nav: { canShare: jest.Mock; clipboard: { writeText: jest.Mock }; share: jest.Mock }
   let urls: { createObjectURL: jest.Mock; revokeObjectURL: jest.Mock }
   let draw: jest.Mock<Promise<ScrollView>, [boolean]>
-  let report: jest.Mock<void, [string]>
   let target: ShareTarget
   const views: Record<'named' | 'counted', ScrollView> = {
     counted: { png: new Blob(['counted'], { type: 'image/png' }), text: '4 characters of 1 HD' },
     named: { png: new Blob(['named'], { type: 'image/png' }), text: 'Fighter, Cleric (1 HD)' },
   }
   const find = <T extends HTMLElement>(selector: string): T => dialog.querySelector(selector) as T
+  const errorText = (): string | null => {
+    const error = find('[data-share-error]')
+
+    return error.hidden ? null : error.textContent
+  }
   const image = (): string => find<HTMLImageElement>('[data-share-image]').getAttribute('src') ?? ''
   const create = (navigator: ShareNavigator = nav as unknown as ShareNavigator): ShareModal =>
-    new ShareModal(dialog, report, navigator, urls)
+    new ShareModal(dialog, navigator, urls)
   // lets the promise callbacks of a click run
   const flush = async (): Promise<void> => {
     for (let i = 0; i < 5; i++) {
@@ -40,6 +45,8 @@ describe('ShareModal', () => {
     // jsdom does not implement the dialog API
     dialog.showModal = jest.fn(() => dialog.setAttribute('open', ''))
     dialog.close = jest.fn(() => dialog.removeAttribute('open'))
+    // nor scrolling
+    Element.prototype.scrollIntoView = jest.fn()
     let n = 0
     urls = { createObjectURL: jest.fn(() => `blob:${++n}`), revokeObjectURL: jest.fn() }
     nav = {
@@ -47,7 +54,6 @@ describe('ShareModal', () => {
       clipboard: { writeText: jest.fn(async () => {}) },
       share: jest.fn(async () => {}),
     }
-    report = jest.fn()
     draw = jest.fn(async (useNames: boolean) => (useNames ? views.named : views.counted))
     target = { draw, title: 'Dungeon battle: Victory', url: 'https://example.test/#s=abc' }
   })
@@ -143,7 +149,7 @@ describe('ShareModal', () => {
     await flush()
 
     expect(error).toHaveBeenCalled()
-    expect(report).toHaveBeenCalledWith('Could not draw the scroll: no fonts')
+    expect(errorText()).toBe('Could not draw the scroll: no fonts')
     expect(image()).toBe('blob:1')
     expect(names.getAttribute('aria-pressed')).toBe('false')
     expect(names.disabled).toBe(false)
@@ -196,8 +202,30 @@ describe('ShareModal', () => {
     link.click()
     await flush()
 
-    expect(report).toHaveBeenCalledWith('Could not copy: not allowed')
+    expect(errorText()).toBe('Could not copy: not allowed')
+    expect(find('[data-share-error]').scrollIntoView).toHaveBeenCalled()
     expect(link.textContent).toBe('Copy link')
+  })
+
+  it('clears the error on the next action and on the next open', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {})
+    nav.clipboard.writeText.mockRejectedValueOnce(new Error('not allowed'))
+    const modal = create()
+    await modal.open(target)
+    const link = find('[data-share-copy]')
+
+    link.click()
+    await flush()
+    expect(errorText()).toBe('Could not copy: not allowed')
+    link.click()
+    await flush()
+    expect(errorText()).toBeNull()
+
+    nav.clipboard.writeText.mockRejectedValueOnce(new Error('not allowed'))
+    link.click()
+    await flush()
+    await modal.open(target)
+    expect(errorText()).toBeNull()
   })
 
   it('confirms a copy on its button for a while', async () => {
@@ -260,7 +288,7 @@ describe('ShareModal', () => {
     await flush()
 
     expect(error).not.toHaveBeenCalled()
-    expect(report).not.toHaveBeenCalled()
+    expect(errorText()).toBeNull()
   })
 
   it('reports a failed share', async () => {
@@ -272,6 +300,6 @@ describe('ShareModal', () => {
     await flush()
 
     expect(error).toHaveBeenCalled()
-    expect(report).toHaveBeenCalledWith('Could not share the scroll: denied')
+    expect(errorText()).toBe('Could not share the scroll: denied')
   })
 })

@@ -510,6 +510,11 @@ abbr:where([title]) {
   @apply flex-wrap justify-center;
 }
 
+.share-modal__error {
+  @apply mt-2 text-sm text-center;
+  color: var(--alt-color);
+}
+
 /* a toggle: pressed, it looks like the main buttons */
 .share-modal__names[aria-pressed='true'] {
   background: var(--sub-color);

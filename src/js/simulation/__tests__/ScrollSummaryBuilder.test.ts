@@ -109,6 +109,29 @@ describe('ScrollSummaryBuilder', () => {
     ])
   })
 
+  it('counts a group with long names even with names, so its line does not wrap', () => {
+    const long = 'Sir Reginald the Bold'
+    const monsters = [char(long, 1), char('Brother Tomas of Kell', 1), char('Elara', 1), char('Ogre', 4)]
+    const players = [char(`${long} of Ironvale and the Western March`, 2), char('Cleric', 1)]
+
+    expect(builder.build(lost, { monsters, players }, true)?.sides).toEqual([
+      '1 character of 2 HD',
+      'Cleric (1 HD)',
+      'vs',
+      '3 monsters of 1 HD',
+      'Ogre (4 HD)',
+    ])
+  })
+
+  it('names a group whose names just fit', () => {
+    const name = 'a'.repeat(23) // 23 + ', ' + 23 = 48
+    const players = [char(name, 1), char(name.toUpperCase(), 1)]
+
+    expect(builder.build(lost, { monsters: [char('Ogre', 4)], players }, true)?.sides[0]).toBe(
+      `${name}, ${name.toUpperCase()} (1 HD)`,
+    )
+  })
+
   it('counts a group with a nameless character even with names', () => {
     const monsters = [char('Goblin', 1), char(' ', 1), char('Ogre', 4, 'd8, d8')]
 

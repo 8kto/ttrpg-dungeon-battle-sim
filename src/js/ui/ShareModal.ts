@@ -8,7 +8,7 @@ import { bindModal } from './modal'
 type ObjectUrls = Pick<typeof URL, 'createObjectURL' | 'revokeObjectURL'>
 
 // Shows the results scroll with buttons to name the characters on it, share it, download it, copy it as text or copy
-// the link to the battle. Errors are reported in words, to show on the page
+// the link to the battle. Errors show in the modal, as the page under it is covered
 export class ShareModal implements IShareModal {
   private static readonly FILE_NAME: string = 'dungeon-battle.png'
   private static readonly COPIED_MS: number = 2000
@@ -16,6 +16,7 @@ export class ShareModal implements IShareModal {
   private readonly image: HTMLImageElement
   private readonly namesButton: HTMLButtonElement
   private readonly shareButton: HTMLButtonElement
+  private readonly error: HTMLElement
   // the label of each copy button, restored after "Copied!"
   private readonly copyLabels: Map<HTMLButtonElement, string> = new Map()
   private readonly copiedTimers: Map<HTMLButtonElement, ReturnType<typeof setTimeout>> = new Map()
@@ -29,13 +30,13 @@ export class ShareModal implements IShareModal {
 
   constructor(
     private readonly dialog: HTMLDialogElement,
-    private readonly report: (message: string) => void,
     private readonly nav: ShareNavigator = navigator,
     private readonly urls: ObjectUrls = URL,
   ) {
     this.image = query(dialog, '[data-share-image]')
     this.namesButton = query(dialog, '[data-share-names]')
     this.shareButton = query(dialog, '[data-share-native]')
+    this.error = query(dialog, '[data-share-error]')
     const textButton = query<HTMLButtonElement>(dialog, '[data-share-text]')
     const linkButton = query<HTMLButtonElement>(dialog, '[data-share-copy]')
 
@@ -54,6 +55,7 @@ export class ShareModal implements IShareModal {
       return
     }
     this.target = target
+    this.clearError()
     this.setNames(false)
     this.namesButton.disabled = false
     this.show(view)
@@ -67,6 +69,7 @@ export class ShareModal implements IShareModal {
     }
     const useNames = !this.useNames
     const draw = ++this.draws
+    this.clearError()
     this.namesButton.disabled = true
     try {
       const view = await this.target.draw(useNames)
@@ -110,6 +113,7 @@ export class ShareModal implements IShareModal {
     if (this.target === null || this.view === null || !this.nav.share) {
       return
     }
+    this.clearError()
     const { title, url } = this.target
     this.nav.share({ files: [this.file(this.view)], title, url }).catch((err: unknown) => {
       // the user closed the share sheet
@@ -133,6 +137,7 @@ export class ShareModal implements IShareModal {
     if (text === null) {
       return
     }
+    this.clearError()
     this.nav.clipboard.writeText(text).then(
       () => this.showCopied(button),
       (err: unknown) => this.fail(ShareError.Copy, err),
@@ -141,7 +146,15 @@ export class ShareModal implements IShareModal {
 
   private fail(failure: ShareError, err: unknown): void {
     console.error(err)
-    this.report(messages.t(failure, { error: errorMessage(err) }))
+    this.error.textContent = messages.t(failure, { error: errorMessage(err) })
+    this.error.hidden = false
+    // the scroll may fill the dialog, leaving the error below its fold
+    this.error.scrollIntoView({ block: 'nearest' })
+  }
+
+  private clearError(): void {
+    this.error.textContent = ''
+    this.error.hidden = true
   }
 
   private showCopied(button: HTMLButtonElement): void {

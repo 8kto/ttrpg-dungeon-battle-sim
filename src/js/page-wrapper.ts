@@ -72,7 +72,7 @@ document.addEventListener('DOMContentLoaded', (): void => {
   const scrollBuilder = new ScrollSummaryBuilder()
   const shareCodec = new ShareLinkCodec()
   const scrollRenderer = new ScrollRenderer()
-  const shareModal = new ShareModal(byId('share-modal'), reportError)
+  const shareModal = new ShareModal(byId('share-modal'))
 
   // the last simulation that has a verdict to share: its results, sides and config; null when there is none
   let lastResult: {
