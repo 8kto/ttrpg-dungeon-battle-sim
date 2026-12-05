@@ -18,6 +18,6 @@ export type ScrollSummary = {
 }
 
 export interface IScrollSummaryBuilder {
-  // null when there is nothing to share: no battle had a winner. The groups are counted, or named with useNames
-  build(stats: BattleStats, context: ScrollContext, useNames?: boolean): ScrollSummary | null
+  // null when there is nothing to share: no battle had a winner
+  build(stats: BattleStats, context: ScrollContext): ScrollSummary | null
 }

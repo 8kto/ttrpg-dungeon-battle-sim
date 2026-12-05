@@ -16,18 +16,16 @@ import { ShareLinkCodec } from './services/share/ShareLinkCodec'
 import { getStrategy } from './services/strategies/getStrategy'
 import { getCharacterValidator } from './services/validation/CharacterValidator'
 import { SettingsValidator } from './services/validation/SettingsValidator'
-import type { ScrollContext } from './simulation/IScrollSummaryBuilder'
+import type { ScrollSummary } from './simulation/IScrollSummaryBuilder'
 import { ScrollSummaryBuilder } from './simulation/ScrollSummaryBuilder'
 import { scrollText } from './simulation/scrollText'
 import { SimulationRunner } from './simulation/SimulationRunner'
-import type { BattleStats } from './simulation/stats'
 import { SummaryFormatter } from './simulation/SummaryFormatter'
 import type { BattleSimulationConfig } from './types'
 import { AttackWizard } from './ui/AttackWizard'
 import { CharTable } from './ui/CharTable'
 import { DamageField } from './ui/DamageField'
 import { EmojiTicker } from './ui/EmojiTicker'
-import type { ScrollView } from './ui/IShareModal'
 import { bindLogoSpin } from './ui/logo'
 import { bindModal } from './ui/modal'
 import { ScrollRenderer } from './ui/ScrollRenderer'
@@ -74,13 +72,8 @@ document.addEventListener('DOMContentLoaded', (): void => {
   const scrollRenderer = new ScrollRenderer()
   const shareModal = new ShareModal(byId('share-modal'))
 
-  // the last simulation that has a verdict to share: its results, sides and config; null when there is none
-  let lastResult: {
-    config: BattleSimulationConfig
-    context: ScrollContext
-    stats: BattleStats
-    verdict: string
-  } | null = null
+  // the results of the last simulation and the config it ran with; null when there is nothing to share
+  let lastResult: { summary: ScrollSummary; config: BattleSimulationConfig } | null = null
   const setLastResult = (result: typeof lastResult): void => {
     lastResult = result
     shareBtn.disabled = result === null
@@ -241,7 +234,7 @@ document.addEventListener('DOMContentLoaded', (): void => {
       // a stopped run is not shared: its verdict rests on fewer battles than were asked for
       const context = { monsters: request.monsters, players: request.players }
       const summary = aborted ? null : scrollBuilder.build(stats, context)
-      setLastResult(summary === null ? null : { config, context, stats, verdict: summary.verdict })
+      setLastResult(summary === null ? null : { config, summary })
     } catch (err) {
       console.error(err)
       logger.warn(messages.t('simulation.failed', { error: errorMessage(err) }))
@@ -260,22 +253,17 @@ document.addEventListener('DOMContentLoaded', (): void => {
     if (lastResult === null) {
       return
     }
-    const { config, context, stats, verdict } = lastResult
-    // the scroll of a result with a verdict, with or without the names of the characters
-    const draw = async (useNames: boolean): Promise<ScrollView> => {
-      const summary = scrollBuilder.build(stats, context, useNames)!
-
-      return { png: await scrollRenderer.render(summary), text: scrollText(summary) }
-    }
+    const { config, summary } = lastResult
     // a second click while the first one draws would open the dialog twice
     shareBtn.disabled = true
     document.body.style.cursor = 'wait'
     try {
+      const [png, hash] = await Promise.all([scrollRenderer.render(summary), shareCodec.encode(config)])
       const { origin, pathname, search } = window.location
-      const hash = await shareCodec.encode(config)
-      await shareModal.open({
-        draw,
-        title: messages.t('share.title', { verdict }),
+      shareModal.open({
+        png,
+        text: scrollText(summary),
+        title: messages.t('share.title', { verdict: summary.verdict }),
         url: origin + pathname + search + hash,
       })
     } catch (err) {

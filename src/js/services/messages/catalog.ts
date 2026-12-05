@@ -117,7 +117,6 @@ export const catalog = {
     },
     more: '…and {count} more',
     // the same group named, e.g. "Fighter, Cleric (1 HD)"
-    namedGroup: '{names} ({stats})',
     renderFailed: 'Could not draw the scroll: {error}',
     risk: 'The party falls in about 1 battle of {battles}',
     shareFailed: 'Could not share the scroll: {error}',

@@ -85,64 +85,6 @@ describe('ScrollSummaryBuilder', () => {
     ])
   })
 
-  it('names the characters of each group on demand', () => {
-    const monsters = [char('Goblin', 1), char('Ogre', 4, 'd8, d8'), char('Hobgoblin', 1)]
-    const players = [...party.slice(0, 2), char('Magic User', 1, 'd4, d4')]
-
-    expect(builder.build(lost, { monsters, players }, true)?.sides).toEqual([
-      'Fighter, Cleric (1 HD)',
-      'Magic User (1 HD, 2 attacks)',
-      'vs',
-      'Goblin, Hobgoblin (1 HD)',
-      'Ogre (4 HD, 2 attacks)',
-    ])
-  })
-
-  it('counts a group of more than 3 even with names', () => {
-    const monsters = [char('Goblin', 1), char('Goblin 2', 1), char('Goblin 3', 1), char('Goblin 4', 1)]
-    const players = party.slice(0, 3)
-
-    expect(builder.build(lost, { monsters, players }, true)?.sides).toEqual([
-      'Fighter, Cleric, Thief (1 HD)',
-      'vs',
-      '4 monsters of 1 HD',
-    ])
-  })
-
-  it('counts a group with long names even with names, so its line does not wrap', () => {
-    const long = 'Sir Reginald the Bold'
-    const monsters = [char(long, 1), char('Brother Tomas of Kell', 1), char('Elara', 1), char('Ogre', 4)]
-    const players = [char(`${long} of Ironvale and the Western March`, 2), char('Cleric', 1)]
-
-    expect(builder.build(lost, { monsters, players }, true)?.sides).toEqual([
-      '1 character of 2 HD',
-      'Cleric (1 HD)',
-      'vs',
-      '3 monsters of 1 HD',
-      'Ogre (4 HD)',
-    ])
-  })
-
-  it('names a group whose names just fit', () => {
-    const name = 'a'.repeat(23) // 23 + ', ' + 23 = 48
-    const players = [char(name, 1), char(name.toUpperCase(), 1)]
-
-    expect(builder.build(lost, { monsters: [char('Ogre', 4)], players }, true)?.sides[0]).toBe(
-      `${name}, ${name.toUpperCase()} (1 HD)`,
-    )
-  })
-
-  it('counts a group with a nameless character even with names', () => {
-    const monsters = [char('Goblin', 1), char(' ', 1), char('Ogre', 4, 'd8, d8')]
-
-    expect(builder.build(lost, { monsters, players: party.slice(0, 2) }, true)?.sides).toEqual([
-      'Fighter, Cleric (1 HD)',
-      'vs',
-      '2 monsters of 1 HD',
-      'Ogre (4 HD, 2 attacks)',
-    ])
-  })
-
   it('shortens a side of many groups to fit the scroll', () => {
     const monsters = [1, 2, 3, 4, 5, 6, 6, 6].map((hd) => char('Undead', hd))
 

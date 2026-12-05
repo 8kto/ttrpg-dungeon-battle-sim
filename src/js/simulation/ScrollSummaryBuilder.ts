@@ -12,15 +12,10 @@ export class ScrollSummaryBuilder implements IScrollSummaryBuilder {
   // lines of a side; a side of more groups ends with "…and N more". Both sides at most fit the scroll at its smallest
   // letters (ScrollRenderer), with room for a wrapped line
   private static readonly MAX_SIDE_LINES: number = 4
-  // names of a group; a larger group is counted, as without names
-  private static readonly MAX_NAMES: number = 3
-  // letters of the names of a group, joined; longer names are counted, so a named line fits on one line at the
-  // smallest letters and the sides keep within MAX_SIDE_LINES
-  private static readonly MAX_NAMES_LENGTH: number = 48
 
   constructor(private readonly parser: IDamageParser = new DamageParser()) {}
 
-  build(stats: BattleStats, context: ScrollContext, useNames: boolean = false): ScrollSummary | null {
+  build(stats: BattleStats, context: ScrollContext): ScrollSummary | null {
     const verdict = getVerdict(stats)
     if (verdict === null) {
       return null
@@ -33,7 +28,7 @@ export class ScrollSummaryBuilder implements IScrollSummaryBuilder {
           : messages.t('share.simulated', { count: stats.completed }),
       results: this.results(stats, context.players.length),
       risk: verdict.riskOneIn === null ? null : messages.t('share.risk', { battles: verdict.riskOneIn }),
-      sides: this.sides(context, useNames),
+      sides: this.sides(context),
       site: messages.t('share.site'),
       verdict: messages.t(`stats.verdicts.${verdict.label}`),
     }
@@ -59,48 +54,30 @@ export class ScrollSummaryBuilder implements IScrollSummaryBuilder {
     return lines
   }
 
-  private sides({ monsters, players }: ScrollContext, useNames: boolean): string[] {
-    return [
-      ...this.side(players, useNames, 'characters'),
-      messages.t('share.vs'),
-      ...this.side(monsters, useNames, 'monsters'),
-    ]
+  private sides({ monsters, players }: ScrollContext): string[] {
+    return [...this.side(players, 'characters'), messages.t('share.vs'), ...this.side(monsters, 'monsters')]
   }
 
-  // "4 characters of 1 HD" or "Fighter, Cleric (1 HD)": a line per group, in the order the characters come. A group
-  // of more than MAX_NAMES, with names longer than MAX_NAMES_LENGTH or with a nameless character, is counted even
-  // with names
-  private side(characters: ICharacter[], useNames: boolean, kind: 'characters' | 'monsters'): string[] {
-    const groups = new Map<string, string[]>()
+  // "4 characters of 1 HD": a line per group of the same hit dice and attacks, in the order the characters come
+  private side(characters: ICharacter[], kind: 'characters' | 'monsters'): string[] {
+    const groups = new Map<string, number>()
     characters.forEach((character) => {
       const stats = this.stats(character)
-      groups.set(stats, [...(groups.get(stats) ?? []), character.name])
+      groups.set(stats, (groups.get(stats) ?? 0) + 1)
     })
 
-    const lines = Array.from(groups, ([stats, names]) => {
-      const joined = names.join(', ')
-
-      return useNames && ScrollSummaryBuilder.canName(names, joined)
-        ? messages.t('share.namedGroup', { names: joined, stats })
-        : messages.t('share.group', { side: this.count(kind, names.length), stats })
-    })
+    const lines = Array.from(groups, ([stats, count]) =>
+      messages.t('share.group', { side: this.count(kind, count), stats }),
+    )
     if (lines.length <= ScrollSummaryBuilder.MAX_SIDE_LINES) {
       return lines
     }
     const shown = ScrollSummaryBuilder.MAX_SIDE_LINES - 1
     const hidden = Array.from(groups.values())
       .slice(shown)
-      .reduce((sum, names) => sum + names.length, 0)
+      .reduce((sum, count) => sum + count, 0)
 
     return [...lines.slice(0, shown), messages.t('share.more', { count: hidden })]
-  }
-
-  private static canName(names: string[], joined: string): boolean {
-    return (
-      names.length <= ScrollSummaryBuilder.MAX_NAMES &&
-      joined.length <= ScrollSummaryBuilder.MAX_NAMES_LENGTH &&
-      names.every((name) => name.trim() !== '')
-    )
   }
 
   private count(kind: 'characters' | 'monsters', count: number): string {
