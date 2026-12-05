@@ -370,6 +370,10 @@ abbr:hover {
     }
   }
 
+  &.log-backdrop--visible #result-log{
+    text-shadow: 1px 1px 10px rgb(223 223 223);
+  }
+
   &.log-backdrop--visible::after {
     opacity: var(--log-backdrop-opacity);
   }
