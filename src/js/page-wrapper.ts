@@ -47,6 +47,7 @@ document.addEventListener('DOMContentLoaded', (): void => {
   const progressBar = byId<HTMLProgressElement>('progress-bar')
   const logBackdrop = byId('tab-log')
   const configArea = byId<HTMLTextAreaElement>('config-area')
+  const configError = byId('config-error')
 
   const settings = new SettingsForm()
   const damageField = new DamageField(new AttackWizard(byId('attack-wizard')))
@@ -135,12 +136,15 @@ document.addEventListener('DOMContentLoaded', (): void => {
   // Import/Export
   onClick(byId('export-config'), () => {
     configArea.value = JSON.stringify(readConfig(), null, 2)
+    configError.hidden = true
   })
 
+  // the error stays next to the config to fix, not in the log
   onClick(byId('import-config'), () => {
     const result = configParser.parse(configArea.value)
+    configError.hidden = result.ok
     if (!result.ok) {
-      reportError(messages.t('config.importFailed', { errors: result.errors.join('\n') }))
+      configError.textContent = messages.t('config.importFailed', { errors: result.errors.join('\n') })
 
       return
     }
@@ -260,11 +264,12 @@ document.addEventListener('DOMContentLoaded', (): void => {
     try {
       const [png, hash] = await Promise.all([scrollRenderer.render(summary), shareCodec.encode(config)])
       const { origin, pathname, search } = window.location
+      const url = origin + pathname + search + hash
       shareModal.open({
         png,
-        text: scrollText(summary),
+        text: scrollText(summary, url),
         title: messages.t('share.title', { verdict: summary.verdict }),
-        url: origin + pathname + search + hash,
+        url,
       })
     } catch (err) {
       console.error(err)
