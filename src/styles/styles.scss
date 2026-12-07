@@ -25,6 +25,7 @@
   --icon-color: #999;
   --logo-shadow: 2px 1px 2px rgb(69 0 0 / 92%);
   --page-text-shadow: 2px 1px 2px rgb(4 4 4 / 92%);
+  --log-text-shadow: 1px 1px 10px rgb(223 223 223);
 
   background-color: var(--page-bg);
 }
@@ -376,7 +377,7 @@ abbr:where([title]) {
   }
 
   &.log-backdrop--visible #result-log {
-    text-shadow: 1px 1px 10px rgb(223 223 223);
+    text-shadow: var(--log-text-shadow);
   }
 
   &.log-backdrop--visible::after {
@@ -512,6 +513,12 @@ abbr:where([title]) {
 
 .share-modal__error {
   @apply mt-2 text-sm text-center;
+  color: var(--alt-color);
+}
+
+/* errors list one per line */
+.config-error {
+  @apply mb-2 text-sm whitespace-pre-line;
   color: var(--alt-color);
 }
 
