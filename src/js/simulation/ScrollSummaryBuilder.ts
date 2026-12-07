@@ -1,3 +1,5 @@
+import { Dice } from 'ttrpg-lib-dice'
+
 import { DamageParser } from '../services/attacks/DamageParser'
 import type { IDamageParser } from '../services/attacks/IDamageParser'
 import { messages } from '../services/messages/MessageService'
@@ -12,6 +14,8 @@ export class ScrollSummaryBuilder implements IScrollSummaryBuilder {
   // lines of a side; a side of more groups ends with "…and N more". Both sides at most fit the scroll at its smallest
   // letters (ScrollRenderer), with room for a wrapped line
   private static readonly MAX_SIDE_LINES: number = 4
+  // hit dice the scroll doesn't name when every character of both sides has the same one: "1 HD", not "1d8 HD"
+  private static readonly USUAL_DICE: readonly Dice[] = [Dice.d6, Dice.d8]
 
   constructor(private readonly parser: IDamageParser = new DamageParser()) {}
 
@@ -55,14 +59,28 @@ export class ScrollSummaryBuilder implements IScrollSummaryBuilder {
   }
 
   private sides({ monsters, players }: ScrollContext): string[] {
-    return [...this.side(players, 'characters'), messages.t('share.vs'), ...this.side(monsters, 'monsters')]
+    const showDie = ScrollSummaryBuilder.showsDie([...players, ...monsters])
+
+    return [
+      ...this.side(players, 'characters', showDie),
+      messages.t('share.vs'),
+      ...this.side(monsters, 'monsters', showDie),
+    ]
+  }
+
+  // the die is named on both sides, unless all of them roll the same usual one
+  private static showsDie(characters: ICharacter[]): boolean {
+    const dice = new Set(characters.map(({ hitDice }) => hitDice[1]))
+    const [die] = dice
+
+    return dice.size > 1 || !ScrollSummaryBuilder.USUAL_DICE.includes(die)
   }
 
   // "4 characters of 1 HD": a line per group of the same hit dice and attacks, in the order the characters come
-  private side(characters: ICharacter[], kind: 'characters' | 'monsters'): string[] {
+  private side(characters: ICharacter[], kind: 'characters' | 'monsters', showDie: boolean): string[] {
     const groups = new Map<string, number>()
     characters.forEach((character) => {
-      const stats = this.stats(character)
+      const stats = this.stats(character, showDie)
       groups.set(stats, (groups.get(stats) ?? 0) + 1)
     })
 
@@ -89,9 +107,9 @@ export class ScrollSummaryBuilder implements IScrollSummaryBuilder {
   }
 
   // "4 HD, 2 attacks"; a single attack is not mentioned
-  private stats({ damage, hitDice }: ICharacter): string {
+  private stats({ damage, hitDice: [count, die] }: ICharacter, showDie: boolean): string {
     const attacks = Math.max(...this.parser.parseDamage(damage).map((option) => option.length))
-    const hd = messages.t('share.hitDice', { count: hitDice[0] })
+    const hd = showDie ? messages.t('share.hitDiceWithDie', { count, die }) : messages.t('share.hitDice', { count })
 
     return attacks > 1 ? messages.t('share.hitDiceAndAttacks', { attacks, hd }) : hd
   }

@@ -7,10 +7,10 @@ import { ScrollSummaryBuilder } from '../ScrollSummaryBuilder'
 import type { BattleStats } from '../stats'
 import { createStats } from '../stats'
 
-const char = (name: string, hd: number, damage: string = 'd6'): ICharacter => ({
+const char = (name: string, hd: number, damage: string = 'd6', die: Dice = Dice.d8): ICharacter => ({
   armorClass: 12,
   damage,
-  hitDice: [hd, Dice.d8],
+  hitDice: [hd, die],
   name,
   saves: DEFAULT_SAVES,
   toHit: 0,
@@ -82,6 +82,49 @@ describe('ScrollSummaryBuilder', () => {
       'vs',
       '3 monsters of 1 HD',
       '1 monster of 4 HD, 2 attacks',
+    ])
+  })
+
+  it('leaves out the die when both sides roll the same usual one', () => {
+    const players = [char('Fighter', 1, 'd8', Dice.d6)]
+    const monsters = [char('Goblin', 1, 'd6', Dice.d6)]
+
+    expect(builder.build(lost, { monsters, players })?.sides).toEqual([
+      '1 character of 1 HD',
+      'vs',
+      '1 monster of 1 HD',
+    ])
+  })
+
+  it('names an unusual die on both sides', () => {
+    const players = [char('Magic User', 1, 'd4', Dice.d4), char('Magic User', 1, 'd4', Dice.d4)]
+    const monsters = [char('Kobold', 1, 'd4', Dice.d4)]
+
+    expect(builder.build(lost, { monsters, players })?.sides).toEqual([
+      '2 characters of 1d4 HD',
+      'vs',
+      '1 monster of 1d4 HD',
+    ])
+  })
+
+  it('names the dice of both sides when the sides roll different dice', () => {
+    const monsters = [char('Goblin', 1, 'd6', Dice.d6)]
+
+    expect(builder.build(lost, { monsters, players: [char('Fighter', 1)] })?.sides).toEqual([
+      '1 character of 1d8 HD',
+      'vs',
+      '1 monster of 1d6 HD',
+    ])
+  })
+
+  it('names the dice of both sides when the dice of one side differ', () => {
+    const players = [char('Fighter', 1), char('Thief', 1, 'd6', Dice.d6), char('Cleric', 1)]
+
+    expect(builder.build(lost, { monsters: [char('Orc', 1)], players })?.sides).toEqual([
+      '2 characters of 1d8 HD',
+      '1 character of 1d6 HD',
+      'vs',
+      '1 monster of 1d8 HD',
     ])
   })
 
