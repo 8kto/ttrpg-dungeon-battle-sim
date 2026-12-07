@@ -110,14 +110,16 @@ export const catalog = {
     group: '{side} of {stats}',
     hitDice: '{count} HD',
     hitDiceAndAttacks: '{hd}, {attacks} attacks',
+    // the die shown when it is unusual or differs within a side, e.g. "1d4 HD"
+    hitDiceWithDie: '{count}d{die} HD',
     linkFailed: 'Could not open the shared battle:\n{errors}',
     monsters: {
       many: '{count} monsters',
       one: '1 monster',
     },
     more: '…and {count} more',
-    // the same group named, e.g. "Fighter, Cleric (1 HD)"
     renderFailed: 'Could not draw the scroll: {error}',
+    rerun: 'Rerun this battle: {url}',
     risk: 'The party falls in about 1 battle of {battles}',
     shareFailed: 'Could not share the scroll: {error}',
     simulated: 'Battle was simulated {count} times on',
