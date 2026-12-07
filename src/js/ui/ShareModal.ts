@@ -36,8 +36,8 @@ export class ShareModal implements IShareModal {
     bindModal(dialog, [])
     onClick(this.shareButton, () => this.share())
     onClick(query(dialog, '[data-share-download]'), () => this.download())
-    onClick(textButton, () => this.copy(textButton, this.target?.text ?? null))
-    onClick(linkButton, () => this.copy(linkButton, this.target?.url ?? null))
+    onClick(textButton, () => this.copy(textButton, ({ text }) => text))
+    onClick(linkButton, () => this.copy(linkButton, ({ url }) => url))
   }
 
   open(target: ShareTarget): void {
@@ -61,15 +61,16 @@ export class ShareModal implements IShareModal {
   }
 
   private share(): void {
-    if (this.target === null || !this.nav.share) {
+    const target = this.target
+    if (target === null || !this.nav.share) {
       return
     }
     this.clearError()
-    const { title, url } = this.target
-    this.nav.share({ files: [this.file(this.target)], title, url }).catch((err: unknown) => {
+    const { title, url } = target
+    this.nav.share({ files: [this.file(target)], title, url }).catch((err: unknown) => {
       // the user closed the share sheet
       if (!(err instanceof DOMException && err.name === 'AbortError')) {
-        this.fail(ShareError.Share, err)
+        this.fail(target, ShareError.Share, err)
       }
     })
   }
@@ -84,19 +85,28 @@ export class ShareModal implements IShareModal {
     link.click()
   }
 
-  private copy(button: HTMLButtonElement, text: string | null): void {
-    if (text === null) {
+  private copy(button: HTMLButtonElement, pick: (target: ShareTarget) => string): void {
+    const target = this.target
+    if (target === null) {
       return
     }
     this.clearError()
-    this.nav.clipboard.writeText(text).then(
-      () => this.showCopied(button),
-      (err: unknown) => this.fail(ShareError.Copy, err),
+    this.nav.clipboard.writeText(pick(target)).then(
+      () => {
+        if (this.target === target) {
+          this.showCopied(button)
+        }
+      },
+      (err: unknown) => this.fail(target, ShareError.Copy, err),
     )
   }
 
-  private fail(failure: ShareError, err: unknown): void {
+  // a call that ends after the modal was opened for other results doesn't show on them
+  private fail(target: ShareTarget, failure: ShareError, err: unknown): void {
     console.error(err)
+    if (this.target !== target) {
+      return
+    }
     this.error.textContent = messages.t(failure, { error: errorMessage(err) })
     this.error.hidden = false
     // the scroll may fill the dialog, leaving the error below its fold

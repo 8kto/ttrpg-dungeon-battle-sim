@@ -145,6 +145,43 @@ describe('ShareModal', () => {
     expect(errorText()).toBeNull()
   })
 
+  it('ignores a copy that ends after the modal was opened for other results', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {})
+    const pending: Array<{ resolve: () => void; reject: (err: Error) => void }> = []
+    nav.clipboard.writeText.mockImplementation(
+      () => new Promise<void>((resolve, reject) => pending.push({ reject, resolve })),
+    )
+    const modal = create()
+    modal.open(target)
+    const text = find('[data-share-text]')
+    const link = find('[data-share-copy]')
+
+    text.click()
+    link.click()
+    modal.open({ ...target, url: 'https://example.test/#s=next' })
+    pending[0].resolve()
+    pending[1].reject(new Error('not allowed'))
+    await flush()
+
+    expect(text.textContent).toBe('Copy as text')
+    expect(errorText()).toBeNull()
+  })
+
+  it('ignores a share that fails after the modal was opened for other results', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {})
+    let reject: (err: Error) => void = () => {}
+    nav.share.mockImplementation(() => new Promise<void>((_, rejectShare) => (reject = rejectShare)))
+    const modal = create()
+    modal.open(target)
+
+    find('[data-share-native]').click()
+    modal.open({ ...target, url: 'https://example.test/#s=next' })
+    reject(new Error('denied'))
+    await flush()
+
+    expect(errorText()).toBeNull()
+  })
+
   it('confirms a copy on its button for a while', async () => {
     create().open(target)
     jest.useFakeTimers()
