@@ -11,8 +11,10 @@ describe('scrollText', () => {
     verdict: 'Hard-won victory',
   }
 
-  it('writes the scroll as text, a paragraph per part', () => {
-    expect(scrollText(summary)).toBe(
+  const url = 'https://example.test/#s=abc'
+
+  it('writes the scroll as text, a paragraph per part, with the link', () => {
+    expect(scrollText(summary, url)).toBe(
       [
         'Hard-won victory',
         'The party falls in about 1 battle of 4',
@@ -25,13 +27,14 @@ describe('scrollText', () => {
         '1 monster of 4 HD, 2 attacks',
         '',
         'Battle was simulated 4 times on dungeon-battle.ivlev.blog',
+        'Rerun this battle: https://example.test/#s=abc',
       ].join('\n'),
     )
   })
 
   it('leaves out a missing risk', () => {
     expect(
-      scrollText({ ...summary, risk: null })
+      scrollText({ ...summary, risk: null }, url)
         .split('\n')
         .slice(0, 2),
     ).toEqual(['Hard-won victory', ''])
