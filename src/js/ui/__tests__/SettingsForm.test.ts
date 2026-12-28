@@ -56,6 +56,12 @@ describe('SettingsForm', () => {
     expect(form.read().battleCount).toBe(1)
   })
 
+  // the exported or shared config must replay the battles the run had
+  it.each(['', '0', '-3'])('exports the battles run for the battle count "%s"', (value) => {
+    el<HTMLInputElement>('battle-count').value = value
+    expect(form.toConfig().battleCount).toBe(1)
+  })
+
   it('enables rounding for the Average strategy only', () => {
     expect(el<HTMLSelectElement>('rounding-select').disabled).toBe(true)
     expect(form.strategyLabel).toBe('Random, targeting Random, initiative Random')

@@ -1,5 +1,6 @@
 import { BufferLogger } from '../services/logger/BufferLogger'
 import { LogLevel } from '../services/logger/ILogger'
+import { errorMessage } from '../utils/text'
 import type { ISimulationService, SimulationRequest } from './ISimulationService'
 import { SimulationService } from './SimulationService'
 import type { BattleStats } from './stats'
@@ -34,6 +35,6 @@ export const handleSimulationRequest = (
     })
     post({ lines: logger.drain(), stats, type: 'done' })
   } catch (err) {
-    post({ lines: logger.drain(), message: err instanceof Error ? err.message : String(err), type: 'error' })
+    post({ lines: logger.drain(), message: errorMessage(err), type: 'error' })
   }
 }

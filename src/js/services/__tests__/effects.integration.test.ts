@@ -348,7 +348,7 @@ describe('effects in battle', () => {
     it('does not petrify a target killed by the other modifiers', () => {
       const { hit, target } = setup()
 
-      hit('d4[Paralyze, petrified, save_or_die]')
+      hit('d4[Paralyze, petrified, 200]')
       expect(target.currentHp).toBeLessThanOrEqual(0)
       expect(target.isPetrified).toBe(false)
     })

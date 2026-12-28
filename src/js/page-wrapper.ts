@@ -12,9 +12,13 @@ import { LogLevel } from './services/logger/ILogger'
 import { Logger } from './services/logger/Logger'
 import { messages } from './services/messages/MessageService'
 import { NameProvider } from './services/NameProvider'
+import { ShareLinkCodec } from './services/share/ShareLinkCodec'
 import { getStrategy } from './services/strategies/getStrategy'
 import { getCharacterValidator } from './services/validation/CharacterValidator'
 import { SettingsValidator } from './services/validation/SettingsValidator'
+import type { ScrollSummary } from './simulation/IScrollSummaryBuilder'
+import { ScrollSummaryBuilder } from './simulation/ScrollSummaryBuilder'
+import { scrollText } from './simulation/scrollText'
 import { SimulationRunner } from './simulation/SimulationRunner'
 import { SummaryFormatter } from './simulation/SummaryFormatter'
 import type { BattleSimulationConfig } from './types'
@@ -24,11 +28,14 @@ import { DamageField } from './ui/DamageField'
 import { EmojiTicker } from './ui/EmojiTicker'
 import { bindLogoSpin } from './ui/logo'
 import { bindModal } from './ui/modal'
+import { ScrollRenderer } from './ui/ScrollRenderer'
 import { SettingsForm } from './ui/SettingsForm'
+import { ShareModal } from './ui/ShareModal'
 import { bindTabs } from './ui/tabs'
 import { addTraitAttacks } from './utils/addTraitAttacks'
 import { byId, onClick } from './utils/dom'
 import { applyFeatureFlagClasses } from './utils/featureFlags'
+import { errorMessage } from './utils/text'
 
 document.addEventListener('DOMContentLoaded', (): void => {
   applyFeatureFlagClasses(window.location.search, document.body)
@@ -36,9 +43,11 @@ document.addEventListener('DOMContentLoaded', (): void => {
 
   const runSimBtn = byId<HTMLButtonElement>('run-sim')
   const stopSimBtn = byId<HTMLButtonElement>('stop-sim')
+  const shareBtn = byId<HTMLButtonElement>('share-results')
   const progressBar = byId<HTMLProgressElement>('progress-bar')
   const logBackdrop = byId('tab-log')
   const configArea = byId<HTMLTextAreaElement>('config-area')
+  const configError = byId('config-error')
 
   const settings = new SettingsForm()
   const damageField = new DamageField(new AttackWizard(byId('attack-wizard')))
@@ -48,11 +57,28 @@ document.addEventListener('DOMContentLoaded', (): void => {
   const monsterNameProvider = new NameProvider(MonsterNamesChunks)
 
   const logger = new Logger('result-log')
+  const logTabBtn = byId('tab-log-btn')
+  // errors go to the log, which is shown even if the config tab is open
+  const reportError = (message: string): void => {
+    logTabBtn.click()
+    logger.warn(message)
+  }
   const runner = new SimulationRunner()
   const summaryFormatter = new SummaryFormatter()
   const settingsValidator = new SettingsValidator()
   const configParser = new ConfigParser()
   const runSimTicker = new EmojiTicker(runSimBtn)
+  const scrollBuilder = new ScrollSummaryBuilder()
+  const shareCodec = new ShareLinkCodec()
+  const scrollRenderer = new ScrollRenderer()
+  const shareModal = new ShareModal(byId('share-modal'))
+
+  // the results of the last simulation and the config it ran with; null when there is nothing to share
+  let lastResult: { summary: ScrollSummary; config: BattleSimulationConfig } | null = null
+  const setLastResult = (result: typeof lastResult): void => {
+    lastResult = result
+    shareBtn.disabled = result === null
+  }
 
   // initial setup
   playersTable.init(PlayerTemplates)
@@ -83,6 +109,7 @@ document.addEventListener('DOMContentLoaded', (): void => {
 
   onClick(byId('clear-log'), () => {
     logger.clear()
+    setLastResult(null)
     progressBar.value = 0
     // the pulse froze on some frame when the last simulation ended: rewind it, to show the backdrop as on page load
     logBackdrop.getAnimations({ subtree: true }).forEach((animation) => (animation.currentTime = 0))
@@ -90,7 +117,7 @@ document.addEventListener('DOMContentLoaded', (): void => {
   })
 
   bindTabs([
-    { button: byId('tab-log-btn'), panel: byId('tab-log') },
+    { button: logTabBtn, panel: byId('tab-log') },
     { button: byId('tab-config-btn'), panel: byId('tab-config') },
   ])
 
@@ -100,20 +127,24 @@ document.addEventListener('DOMContentLoaded', (): void => {
   bindModal(byId('attack-wizard'), [])
   bindLogoSpin(document.querySelector<HTMLElement>('.logo-img')!)
 
-  // Import/Export
-  onClick(byId('export-config'), () => {
-    const cfg: BattleSimulationConfig = {
-      ...settings.toConfig(),
-      monsters: monstersTable.read(),
-      players: playersTable.read(),
-    }
-    configArea.value = JSON.stringify(cfg, null, 2)
+  const readConfig = (): BattleSimulationConfig => ({
+    ...settings.toConfig(),
+    monsters: monstersTable.read(),
+    players: playersTable.read(),
   })
 
+  // Import/Export
+  onClick(byId('export-config'), () => {
+    configArea.value = JSON.stringify(readConfig(), null, 2)
+    configError.hidden = true
+  })
+
+  // the error stays next to the config to fix, not in the log
   onClick(byId('import-config'), () => {
     const result = configParser.parse(configArea.value)
+    configError.hidden = result.ok
     if (!result.ok) {
-      alert(messages.t('config.importFailed', { errors: result.errors.join('\n') }))
+      configError.textContent = messages.t('config.importFailed', { errors: result.errors.join('\n') })
 
       return
     }
@@ -161,8 +192,9 @@ document.addEventListener('DOMContentLoaded', (): void => {
     stopSimBtn.setAttribute('disabled', 'disabled')
   }
 
-  onClick(byId('run-sim'), async (): Promise<void> => {
+  const runSimulation = async (): Promise<void> => {
     logger.clear()
+    setLastResult(null)
 
     const errors = validateInput()
     if (errors.length > 0) {
@@ -174,6 +206,9 @@ document.addEventListener('DOMContentLoaded', (): void => {
 
     // the configuration is read once and sent to the worker as plain data
     const request = { monsters: monstersTable.read(), players: playersTable.read(), settings: settings.read() }
+    // the shared link and the summaries describe the battle as it ran, even if the form changes meanwhile
+    const config = readConfig()
+    const { strategyLabel } = settings
     const runs = request.settings.battleCount
 
     startProgressDisplay(request.settings.logsEnabled)
@@ -196,18 +231,78 @@ document.addEventListener('DOMContentLoaded', (): void => {
           elapsedMs: performance.now() - startTime,
           playersCount: request.players.length,
           runs,
-          strategyLabel: settings.strategyLabel,
+          strategyLabel,
         })
         .forEach((line) => logger.warn(line))
+
+      // a stopped run is not shared: its verdict rests on fewer battles than were asked for
+      const context = { monsters: request.monsters, players: request.players }
+      const summary = aborted ? null : scrollBuilder.build(stats, context)
+      setLastResult(summary === null ? null : { config, summary })
     } catch (err) {
       console.error(err)
-      logger.warn(messages.t('simulation.failed', { error: err instanceof Error ? err.message : String(err) }))
+      logger.warn(messages.t('simulation.failed', { error: errorMessage(err) }))
     } finally {
       stopProgressDisplay()
       releaseUiAfterSimulation()
     }
-  })
+  }
+
+  onClick(runSimBtn, () => void runSimulation())
 
   // stops the worker immediately; the run handler then reports stats of the finished battles
   onClick(byId('stop-sim'), () => runner.stop())
+
+  onClick(shareBtn, async (): Promise<void> => {
+    if (lastResult === null) {
+      return
+    }
+    const { config, summary } = lastResult
+    // a second click while the first one draws would open the dialog twice
+    shareBtn.disabled = true
+    document.body.style.cursor = 'wait'
+    try {
+      const [png, hash] = await Promise.all([scrollRenderer.render(summary), shareCodec.encode(config)])
+      const { origin, pathname, search } = window.location
+      const url = origin + pathname + search + hash
+      shareModal.open({
+        png,
+        text: scrollText(summary, url),
+        title: messages.t('share.title', { verdict: summary.verdict }),
+        url,
+      })
+    } catch (err) {
+      console.error(err)
+      reportError(messages.t('share.renderFailed', { error: errorMessage(err) }))
+    } finally {
+      document.body.style.cursor = 'default'
+      shareBtn.disabled = lastResult === null
+    }
+  })
+
+  // a shared link: load its battle and run it, so the chances show up at once
+  const openSharedBattle = async (): Promise<void> => {
+    const result = await shareCodec.decode(window.location.hash)
+    if (result === null) {
+      return
+    }
+    // a reload keeps the user's edits instead of the shared battle, and doesn't repeat an error
+    history.replaceState(null, '', window.location.pathname + window.location.search)
+    if (!result.ok) {
+      reportError(messages.t('share.linkFailed', { errors: result.errors.join('\n') }))
+
+      return
+    }
+
+    settings.applyConfig(result.config)
+    playersTable.load(result.config.players)
+    monstersTable.load(result.config.monsters)
+    // a link opened during a simulation only loads the battle: Run is busy
+    if (!runSimBtn.disabled) {
+      await runSimulation()
+    }
+  }
+  void openSharedBattle()
+  // a link pasted into the address bar of an open tab changes only the hash
+  window.addEventListener('hashchange', () => void openSharedBattle())
 })

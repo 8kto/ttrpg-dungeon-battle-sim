@@ -278,18 +278,17 @@ describe('AttackWizard', () => {
 
     it('keeps save-only modifiers without a save, reporting them', () => {
       selectSave('poison')
-      clickText('+ Save or die')
-      clickText('+ Extra damage')
+      clickText('+ Save for half')
       clickText('+ Paralyze')
       selectSave('')
-      expect(code()).toBe('d6[save_or_die, d6, paralyzed]')
+      expect(code()).toBe('d6[save_for_half(d6), paralyzed]')
       expect($$('.attack-wizard__error-list li').map((li) => li.textContent)).toEqual([
-        'save_or_die requires a save in "d6[save_or_die, d6, paralyzed]"',
+        'save_for_half requires a save in "d6[save_for_half(d6), paralyzed]"',
       ])
       expect($<HTMLButtonElement>('.attack-wizard__apply').disabled).toBe(true)
 
       selectSave('poison')
-      expect(code()).toBe('d6[Poison, save_or_die, d6, paralyzed]')
+      expect(code()).toBe('d6[Poison, save_for_half(d6), paralyzed]')
       expect($('.attack-wizard__errors').hidden).toBe(true)
     })
 

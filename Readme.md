@@ -48,12 +48,13 @@ Simulation strategies are:
       against it hit automatically for max weapon damage, and it fails all saves. Not to be confused with the
       `Paralyze` save: `d6[Paralyze, paralyzed]`
     - `petrified` / `petrified(d4)` — the target turns to stone until the end of battle / for d4 turns: it can't act
-      or be attacked and takes no damage over time; a save is optional, and an effect has at most one `petrified`.
+      or be attacked and takes no damage over time; a save is optional, and an effect has at most one `petrified`
+      and no `paralyzed`.
       The other modifiers of the attack apply first, wherever `petrified` is written, and the target's other effects
       wait until it is no longer petrified. A side whose combatants are all dead or petrified loses to a side that can
       still fight; when neither can, the rounds go on until a statue comes back to life, and its side wins, or the
       battle is a draw if no statue will. Petrified ones are not survivors
-    - `save_or_die` — the target dies; requires a save
+    - `save_or_die` — the target dies; requires a save and goes with no other modifier but `targets`
     - `save_for_half(d8)` — d8 damage, half (rounded down) on a successful save; requires a save
     - `d8` — extra d8 damage; requires a save (without a save, add it to the formula: `d6+d8`)
     - `damage_each_round(d4)` / `damage_each_round(d4, 3)` — d4 damage at the start of each of the target's turns
@@ -73,5 +74,6 @@ Simulation strategies are:
 
 - Simulation can be configured with Stratege, Battles number, Biases for skipping turns for both sides, Maximum attacks allowed per figure.
 - Detailed logs for each battle and round
-- Summary of win percentages and average survivors
+- Summary of win percentages, a verdict on the balance (from Hopeless to Crushing victory, with how often the party still falls when favoured) and average survivors
 - Export and Import from JSON to restore or share settings
+- Share the results: the verdict and win percentages written on a scroll, as a PNG to download or send, and a link that opens the same battle and runs it again
