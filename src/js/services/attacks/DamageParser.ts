@@ -196,6 +196,7 @@ export class DamageParser implements IDamageParser {
     if (single) {
       throw new Error(messages.t('damage.errors.duplicateModifier', { modifier: single.kind }))
     }
+    DamageParser.checkExclusive(effect.modifiers)
 
     const text = this.damageSerializer.serializeEffect(effect)
     const label = name ?? (effect.save === null ? null : capitalize(effect.save))
@@ -205,6 +206,18 @@ export class DamageParser implements IDamageParser {
       areaTargets: DamageParser.getAreaTargets(effect.modifiers),
       id: name === null ? text : messages.t('damage.namedEffect', { effect: text, name }),
       label,
+    }
+  }
+
+  // a dead target needs no other effect, only the area of the attack; a target is either paralyzed or a statue
+  private static checkExclusive(modifiers: Modifier[]): void {
+    const kinds = modifiers.map(({ kind }) => kind)
+    const deadly = kinds.includes(ModifierKind.SaveOrDie)
+    if (deadly && kinds.some((kind) => kind !== ModifierKind.SaveOrDie && kind !== ModifierKind.Targets)) {
+      throw new Error(messages.t('damage.errors.saveOrDieCombined'))
+    }
+    if (kinds.includes(ModifierKind.Paralyzed) && kinds.includes(ModifierKind.Petrified)) {
+      throw new Error(messages.t('damage.errors.paralyzedAndPetrified'))
     }
   }
 

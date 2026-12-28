@@ -261,6 +261,17 @@ describe('DamageParser', () => {
         saveMod: 0,
       },
     ],
+    [
+      'd6<Cloud>[Poison, save_or_die, targets]',
+      {
+        areaTargets: '3',
+        id: 'Cloud (Poison, save_or_die, targets)',
+        label: 'Cloud',
+        modifiers: [{ kind: ModifierKind.SaveOrDie }, { count: null, kind: ModifierKind.Targets }],
+        save: SaveType.Poison,
+        saveMod: 0,
+      },
+    ],
     ['d6<Sword>', null],
   ])('parses effect of "%s"', (input, expected) => {
     expect(parser.parseAttack(input).effect).toEqual(expected)
@@ -369,6 +380,13 @@ describe('DamageParser', () => {
     ['d6[breath, targets(2, 3)]', /targets takes at most one argument/],
     ['d6[breath, targets, targets(2)]', /targets can be used once/],
     ['d6[paralyze, petrified(1), petrified]', /petrified can be used once/],
+    ['d6[poison, save_or_die, paralyzed]', /save_or_die can't be combined with other modifiers, only with targets/],
+    ['d6[poison, d4, save_or_die]', /save_or_die can't be combined/],
+    ['d6[poison, save_or_die, save_for_half(d6)]', /save_or_die can't be combined/],
+    ['d6[poison, save_or_die, damage_each_round(1)]', /save_or_die can't be combined/],
+    ['d6[paralyze, petrified, save_or_die]', /save_or_die can't be combined/],
+    ['d6[paralyze, paralyzed, petrified(2)]', /paralyzed and petrified can't be used together, choose one/],
+    ['d6[petrified, paralyzed(d4)]', /paralyzed and petrified can't be used together/],
     ['d6[poison(2), d4]', /save bonus needs a sign: Poison\(\+2\)/],
   ])('rejects malformed damage "%s"', (input, error) => {
     expect(() => parser.parseDamage(input)).toThrow(error)
