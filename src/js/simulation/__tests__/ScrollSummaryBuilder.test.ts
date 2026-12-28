@@ -65,10 +65,34 @@ describe('ScrollSummaryBuilder', () => {
     expect(builder.build(lost, { ...context, players: [char('Fighter', 2)] })?.sides[0]).toBe('1 character of 2 HD')
   })
 
-  it('counts the most attacks of the options', () => {
+  it('tells the attacks of every option', () => {
     const monsters = [char('Dragon', 9, 'd6, d6, 2d8 | 3d8<Breath>')]
 
-    expect(builder.build(lost, { ...context, monsters })?.sides[2]).toBe('1 monster of 9 HD, 3 attacks')
+    expect(builder.build(lost, { ...context, monsters })?.sides[2]).toBe('1 monster of 9 HD, 3 attacks or 1 attack')
+  })
+
+  it('tells the attacks with their effects', () => {
+    const monsters = [
+      char('Dragon', 4, 'd8, d8 | 2d6[Breath, save_for_half(2d6), targets]'),
+      char('Spider', 4, 'd6<Bite>[Poison, save_or_die]'),
+      char('Spider', 4, 'd6<Bite>[Poison(-2), save_or_die]'),
+    ]
+
+    expect(builder.build(lost, { ...context, monsters })?.sides.slice(2)).toEqual([
+      '1 monster of 4 HD, 2 attacks or 1 with save for half',
+      '2 monsters of 4 HD, Bite (save or die)',
+    ])
+  })
+
+  it('takes the attacks from the given describer', () => {
+    const describer = { describe: jest.fn().mockReturnValue('many tentacles') }
+    const sides = new ScrollSummaryBuilder(describer).build(lost, {
+      monsters: [char('Kraken', 9)],
+      players: party,
+    })?.sides
+
+    expect(sides?.at(-1)).toBe('1 monster of 9 HD, many tentacles')
+    expect(describer.describe).toHaveBeenCalledWith('d6')
   })
 
   it('groups the characters by hit dice and attacks, in the order they come', () => {

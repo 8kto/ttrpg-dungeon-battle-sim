@@ -98,12 +98,23 @@ export const catalog = {
     namedEffect: '{name} ({effect})',
   },
   share: {
+    attacks: {
+      many: '{count} attacks',
+      one: '1 attack',
+    },
+    // attacks that all have the same unnamed effect: "2 attacks with paralysis"
+    attacksWith: {
+      many: '{count} attacks with {effects}',
+      one: '1 attack with {effects}',
+    },
     characters: {
       many: '{count} characters',
       one: '1 character',
     },
     copied: 'Copied!',
     copyFailed: 'Could not copy: {error}',
+    // attacks with an unnamed effect after the first kind of attacks: "2 attacks or 1 with save for half"
+    countWith: '{count} with {effects}',
     draws: 'Draws {percent}%',
     errors: {
       damaged: 'the link is damaged or incomplete',
@@ -111,15 +122,31 @@ export const catalog = {
     // characters of a side with the same hit dice and attacks, e.g. "4 characters of 1 HD"
     group: '{side} of {stats}',
     hitDice: '{count} HD',
-    hitDiceAndAttacks: '{hd}, {attacks} attacks',
+    hitDiceAndAttacks: '{hd}, {attacks}',
     // the die shown when it is unusual or differs within a side, e.g. "1d4 HD"
     hitDiceWithDie: '{count}d{die} HD',
+    join: {
+      and: '{first} and {second}',
+      list: '{first}, {second}',
+      or: '{first} or {second}',
+    },
     linkFailed: 'Could not open the shared battle:\n{errors}',
+    // effects of the modifiers; the targets of an area attack are not shown
+    modifiers: {
+      damage_each_round: 'damage each round',
+      extra_damage: 'extra damage',
+      paralyzed: 'paralysis',
+      petrified: 'petrification',
+      save_for_half: 'save for half',
+      save_or_die: 'save or die',
+    },
     monsters: {
       many: '{count} monsters',
       one: '1 monster',
     },
     more: '…and {count} more',
+    // a named attack with its effects: "Bite (save or die)"
+    namedEffect: '{name} ({effects})',
     renderFailed: 'Could not draw the scroll: {error}',
     rerun: 'Rerun this battle: {url}',
     risk: 'The party falls in about 1 battle of {battles}',

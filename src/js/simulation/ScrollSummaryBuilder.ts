@@ -1,10 +1,10 @@
 import { Dice } from 'ttrpg-lib-dice'
 
-import { DamageParser } from '../services/attacks/DamageParser'
-import type { IDamageParser } from '../services/attacks/IDamageParser'
 import { messages } from '../services/messages/MessageService'
 import type { ICharacter } from '../services/types'
 import { percent } from '../utils/number'
+import { AttackDescriber } from './AttackDescriber'
+import type { IAttackDescriber } from './IAttackDescriber'
 import type { IScrollSummaryBuilder, ScrollContext, ScrollSummary } from './IScrollSummaryBuilder'
 import type { BattleStats } from './stats'
 import { getVerdict } from './verdict'
@@ -17,7 +17,7 @@ export class ScrollSummaryBuilder implements IScrollSummaryBuilder {
   // hit dice the scroll doesn't name when every character of both sides has the same one: "1 HD", not "1d8 HD"
   private static readonly USUAL_DICE: readonly Dice[] = [Dice.d6, Dice.d8]
 
-  constructor(private readonly parser: IDamageParser = new DamageParser()) {}
+  constructor(private readonly attackDescriber: IAttackDescriber = new AttackDescriber()) {}
 
   build(stats: BattleStats, context: ScrollContext): ScrollSummary | null {
     const verdict = getVerdict(stats)
@@ -76,7 +76,7 @@ export class ScrollSummaryBuilder implements IScrollSummaryBuilder {
     return dice.size > 1 || !ScrollSummaryBuilder.USUAL_DICE.includes(die)
   }
 
-  // "4 characters of 1 HD": a line per group of the same hit dice and attacks, in the order the characters come
+  // "4 characters of 1 HD": a line per group of the same hit dice and attacks with their effects, in the order the characters come
   private side(characters: ICharacter[], kind: 'characters' | 'monsters', showDie: boolean): string[] {
     const groups = new Map<string, number>()
     characters.forEach((character) => {
@@ -106,11 +106,11 @@ export class ScrollSummaryBuilder implements IScrollSummaryBuilder {
     return count === 1 ? messages.t('share.monsters.one') : messages.t('share.monsters.many', { count })
   }
 
-  // "4 HD, 2 attacks"; a single attack is not mentioned
+  // "4 HD, 2 attacks or Fire Breath (save for half)"; a single attack without effects is not mentioned
   private stats({ damage, hitDice: [count, die] }: ICharacter, showDie: boolean): string {
-    const attacks = Math.max(...this.parser.parseDamage(damage).map((option) => option.length))
+    const attacks = this.attackDescriber.describe(damage)
     const hd = showDie ? messages.t('share.hitDiceWithDie', { count, die }) : messages.t('share.hitDice', { count })
 
-    return attacks > 1 ? messages.t('share.hitDiceAndAttacks', { attacks, hd }) : hd
+    return attacks === null ? hd : messages.t('share.hitDiceAndAttacks', { attacks, hd })
   }
 }
