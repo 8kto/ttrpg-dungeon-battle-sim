@@ -33,7 +33,8 @@ Simulation strategies are:
 ## Damage syntax
 
 - A damage formula is dice and numbers joined by `+` and `-`: `d6`, `2d4+1`, `d6+d10`, `d8-d4`, `5`. It has at most
-  100 dice of a kind (`100d6`, `60d6+40d6`), dice up to `d1000` and numbers up to 1000.
+  100 dice of a kind (`100d6`, `60d6+40d6`), dice up to `d1000` and numbers up to 1000. The damage field is up to 500
+  characters.
 - `,` separates attacks made in one turn: `d6, d6, d8` attacks three times.
 - `|` separates alternative options, one option is used per turn: `d6, d6 | d8` attacks twice with `d6` or once with
   `d8`. The Max strategy picks the option with the highest max damage, Random and Average pick one at random.
@@ -78,3 +79,5 @@ Simulation strategies are:
 - Summary of win percentages, a verdict on the balance (from Hopeless to Crushing victory, with how often the party still falls when favoured) and average survivors
 - Export and Import from JSON to restore or share settings
 - Share the results: the verdict and win percentages written on a scroll, as a PNG to download or send, and a link that opens the same battle and offers to run it again
+- Limits that keep a shared link from hanging the page: up to 100 000 battles, 100 characters per side, names up to
+  50 characters; a shared link asks before it runs the battle

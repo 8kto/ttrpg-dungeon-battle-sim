@@ -5,6 +5,7 @@ import { AverageStrategy } from '../../strategies/AverageStrategy'
 import type { ICharacter } from '../../types'
 import { CharacterValidator, getCharacterValidator } from '../CharacterValidator'
 import type { ICharacterRule } from '../ICharacterValidator'
+import { DEFAULT_LIMITS } from '../limits'
 
 describe('CharacterValidator', () => {
   const validator = getCharacterValidator(new AverageStrategy())
@@ -88,5 +89,40 @@ describe('CharacterValidator', () => {
       'Players #2 (Orc): first',
       'Players #2 (Orc): second',
     ])
+  })
+})
+
+describe('CharacterValidator limits', () => {
+  const char: ICharacter = {
+    armorClass: 13,
+    damage: 'd6',
+    hitDice: [2, Dice.d8],
+    name: 'Goblin',
+    saves: DEFAULT_SAVES,
+    toHit: 1,
+  }
+  const validator = getCharacterValidator(new AverageStrategy(), {
+    ...DEFAULT_LIMITS,
+    charactersPerSide: 2,
+    nameLength: 6,
+  })
+
+  it('reports a name too long, counting characters', () => {
+    expect(
+      validator.validate(
+        [
+          { ...char, name: 'Goblin' },
+          { ...char, name: '🐉🐉🐉🐉🐉🐉' },
+        ],
+        'Monsters',
+      ),
+    ).toEqual([])
+    expect(validator.validate([{ ...char, name: 'Goblins' }], 'Monsters')).toEqual([
+      'Monsters #1 (Goblins): Name is longer than 6 characters',
+    ])
+  })
+
+  it('reports too many characters on a side', () => {
+    expect(validator.validate([char, char, char], 'Monsters')).toEqual(['Monsters: more than 2 characters'])
   })
 })

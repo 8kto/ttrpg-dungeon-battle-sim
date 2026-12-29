@@ -22,6 +22,9 @@ describe('SettingsValidator', () => {
 
   it.each<[Partial<SimulationSettings>, string[]]>([
     [{ maxAttacksPerTarget: 3 }, []],
+    [{ battleCount: 100_000 }, []],
+    [{ battleCount: 100_001 }, ['invalid Battles (1..100000)']],
+    [{ battleCount: 2.5 }, ['invalid Battles (1..100000)']],
     [{ biasMonsters: 99, biasPlayers: 0 }, []],
     [{ maxAttacksPerTarget: -1 }, ['Max Attacks per Target must be 0 (unlimited) or more']],
     [{ maxAttacksPerTarget: NaN }, ['Max Attacks per Target must be 0 (unlimited) or more']],
@@ -35,8 +38,8 @@ describe('SettingsValidator', () => {
   })
 
   it('uses the given limits', () => {
-    expect(new SettingsValidator({ bias: { max: 3, min: 0 } }).validate(settings)).toEqual([
-      'invalid Players Bias (0..3)',
-    ])
+    expect(
+      new SettingsValidator({ battleCount: { max: 10, min: 1 }, bias: { max: 3, min: 0 } }).validate(settings),
+    ).toEqual(['invalid Players Bias (0..3)'])
   })
 })
