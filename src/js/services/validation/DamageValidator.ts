@@ -31,20 +31,20 @@ export class DamageValidator implements IDamageValidator {
     const errors = options
       .flat()
       .flatMap((attack) => this.damageParser.getFormulasOf(attack))
-      .filter((formula) => !this.isValidFormula(formula))
-      .map((formula) => messages.t('damage.errors.invalidFormula', { formula }))
+      .map((formula) => this.checkFormula(formula))
+      .filter((error): error is string => error !== null)
 
     return { errors, options }
   }
 
-  // the strategies parse formulas with DamageFormula, so an invalid one throws
-  private isValidFormula(formula: string): boolean {
+  // the strategies parse formulas with DamageFormula, so an invalid one throws: a RangeError when it is too big
+  private checkFormula(formula: string): string | null {
     try {
       this.strategy.calculateDamage(formula)
 
-      return true
-    } catch {
-      return false
+      return null
+    } catch (err) {
+      return err instanceof RangeError ? err.message : messages.t('damage.errors.invalidFormula', { formula })
     }
   }
 }

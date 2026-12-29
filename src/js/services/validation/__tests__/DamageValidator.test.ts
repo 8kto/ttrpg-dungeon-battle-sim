@@ -59,3 +59,11 @@ describe('DamageValidator', () => {
     })
   })
 })
+
+describe('DamageValidator limits', () => {
+  it('names a formula too big', () => {
+    expect(new DamageValidator(new RandomStrategy()).validate('d6, 1000000000d6')).toEqual([
+      'damage formula "1000000000d6" is too big: at most 100 dice of a kind, d1000 and numbers up to 1000',
+    ])
+  })
+})

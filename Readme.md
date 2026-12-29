@@ -32,7 +32,8 @@ Simulation strategies are:
 
 ## Damage syntax
 
-- A damage formula is dice and numbers joined by `+` and `-`: `d6`, `2d4+1`, `d6+d10`, `d8-d4`, `5`.
+- A damage formula is dice and numbers joined by `+` and `-`: `d6`, `2d4+1`, `d6+d10`, `d8-d4`, `5`. It has at most
+  100 dice of a kind (`100d6`, `60d6+40d6`), dice up to `d1000` and numbers up to 1000.
 - `,` separates attacks made in one turn: `d6, d6, d8` attacks three times.
 - `|` separates alternative options, one option is used per turn: `d6, d6 | d8` attacks twice with `d6` or once with
   `d8`. The Max strategy picks the option with the highest max damage, Random and Average pick one at random.

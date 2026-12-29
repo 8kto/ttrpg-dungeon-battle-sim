@@ -76,6 +76,8 @@ export const catalog = {
       emptyOption: 'empty option',
       extraDamageNeedsSave:
         'extra damage {damage} requires a save; without a save add it to the formula, e.g. d6+{damage}',
+      formulaTooBig:
+        'damage formula "{formula}" is too big: at most {dice} dice of a kind, d{sides} and numbers up to {number}',
       invalidAttack: 'expected a formula with an optional name and effect, e.g. d6<Sword>[Poison, save_or_die]',
       invalidFormula: 'invalid damage formula "{formula}"',
       invalidSaveTag: 'invalid save tag "{tag}", use {save}(+N) or {save}(-N)',
