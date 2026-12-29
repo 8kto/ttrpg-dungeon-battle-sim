@@ -109,6 +109,49 @@ describe('SettingsForm', () => {
     expect(el<HTMLSelectElement>('rounding-select').disabled).toBe(false)
   })
 
+  it('applies numbers given as numeric strings', () => {
+    form.applyConfig({ battleCount: '20', biasPlayers: '10' } as unknown as Parameters<typeof form.applyConfig>[0])
+
+    expect(form.toConfig()).toMatchObject({ battleCount: 20, biasPlayers: 10 })
+  })
+
+  it.each<[string, unknown]>([
+    ['NaN', NaN],
+    ['Infinity', Infinity],
+    ['an unsafe integer', 2 ** 60],
+    ['a fraction', 2.5],
+    ['zero', 0],
+    ['a negative number', -3],
+    ['a non-numeric string', '1e3x'],
+    ['an object', { valueOf: (): number => 5 }],
+  ])('keeps the battle count for %s', (_, battleCount) => {
+    form.applyConfig({ battleCount } as unknown as Parameters<typeof form.applyConfig>[0])
+
+    expect(form.toConfig().battleCount).toBe(1000)
+  })
+
+  it.each<[string, unknown]>([
+    ['NaN', NaN],
+    ['Infinity', Infinity],
+    ['null', null],
+    ['an empty string', ''],
+    ['a boolean', true],
+    ['markup', '<img src=x onerror=alert(1)>'],
+  ])('keeps the bias and attack limit for %s', (_, value) => {
+    form.applyConfig({ biasMonsters: value, biasPlayers: value, maxAttacks: value } as unknown as Parameters<
+      typeof form.applyConfig
+    >[0])
+
+    expect(form.toConfig()).toMatchObject({ biasMonsters: 0, biasPlayers: 5, maxAttacks: 5 })
+  })
+
+  it('passes fractional and out-of-range bias and attack limit on to the validator', () => {
+    form.applyConfig({ biasMonsters: 150, biasPlayers: 2.5, maxAttacks: -1 })
+
+    const { biasMonsters, biasPlayers, maxAttacksPerTarget } = form.read()
+    expect([biasPlayers, biasMonsters, maxAttacksPerTarget]).toEqual([2.5, 150, -1])
+  })
+
   it('keeps current values for fields missing in config', () => {
     form.applyConfig({ strategy: 'Max' })
     expect(form.toConfig()).toEqual({

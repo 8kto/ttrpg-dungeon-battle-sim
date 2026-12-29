@@ -1,4 +1,4 @@
-import { parseNumber, percent, signed } from '../number'
+import { parseNumber, percent, signed, toFiniteNumber } from '../number'
 
 describe('parseNumber', () => {
   it.each<[string, number]>([
@@ -12,6 +12,25 @@ describe('parseNumber', () => {
   ])('parses "%s"', (value, expected) => {
     expect(parseNumber(value)).toBe(expected)
   })
+})
+
+describe('toFiniteNumber', () => {
+  it.each<[unknown, number]>([
+    [12, 12],
+    [-2.5, -2.5],
+    [0, 0],
+    ['7', 7],
+    [' 1.5 ', 1.5],
+  ])('takes %p', (value, expected) => {
+    expect(toFiniteNumber(value)).toBe(expected)
+  })
+
+  it.each<[unknown]>([[NaN], [Infinity], [-Infinity], [''], ['abc'], ['1e999'], [null], [true], [{}], [[1]]])(
+    'rejects %p',
+    (value) => {
+      expect(toFiniteNumber(value)).toBeNull()
+    },
+  )
 })
 
 describe('signed', () => {
