@@ -304,6 +304,12 @@ document.addEventListener('DOMContentLoaded', (): void => {
     if (runSimBtn.disabled) {
       return
     }
+    // an invalid battle isn't offered, e.g. one with too many battles: runSimulation only lists its errors
+    if (validateInput().length > 0) {
+      await runSimulation()
+
+      return
+    }
     const count = settings.read().battleCount
     const question = count === 1 ? messages.t('share.confirmRun.one') : messages.t('share.confirmRun.many', { count })
     // the question may stay open while a simulation starts by other means
