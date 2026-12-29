@@ -10,6 +10,9 @@ export class ShareLinkCodec implements IShareLinkCodec {
   private static readonly BASE64URL: RegExp = /^[A-Za-z0-9_-]+$/
   // bytes per String.fromCharCode call, below the argument limit of the engines
   private static readonly CHUNK: number = 0x8000
+  // the largest config in the link, compressed and not: a few hundred bytes make gigabytes of deflated zeros.
+  // The largest valid config takes about 150 KB
+  static readonly MAX_BYTES: number = 512 * 1024
 
   constructor(
     private readonly parser: IConfigParser = new ConfigParser(),
@@ -30,10 +33,16 @@ export class ShareLinkCodec implements IShareLinkCodec {
 
     let json: string
     try {
-      const bytes = await this.decompress(ShareLinkCodec.fromBase64Url(hash.slice(ShareLinkCodec.PREFIX.length)))
+      const compressed = ShareLinkCodec.fromBase64Url(hash.slice(ShareLinkCodec.PREFIX.length))
+      const bytes = compressed.length > ShareLinkCodec.MAX_BYTES ? null : await this.decompress(compressed)
+      if (bytes === null || bytes.length > ShareLinkCodec.MAX_BYTES) {
+        return { errors: [messages.t('share.errors.tooLarge')], ok: false }
+      }
       json = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
-    } catch {
-      return { errors: [messages.t('share.errors.damaged')], ok: false }
+    } catch (err) {
+      const key = err instanceof RangeError ? 'share.errors.tooLarge' : 'share.errors.damaged'
+
+      return { errors: [messages.t(key)], ok: false }
     }
 
     return this.parser.parse(json)
@@ -62,8 +71,21 @@ export class ShareLinkCodec implements IShareLinkCodec {
     return ShareLinkCodec.pipe(bytes, new CompressionStream('deflate-raw'))
   }
 
-  private static inflate(bytes: Uint8Array): Promise<Uint8Array> {
-    return ShareLinkCodec.pipe(bytes, new DecompressionStream('deflate-raw'))
+  // stops at MAX_BYTES with a RangeError, without inflating the rest
+  private static async inflate(bytes: Uint8Array): Promise<Uint8Array> {
+    const reader = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader()
+    const chunks: Uint8Array[] = []
+    let size = 0
+    for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
+      size += chunk.value.length
+      if (size > ShareLinkCodec.MAX_BYTES) {
+        await reader.cancel()
+        throw new RangeError('the link inflates beyond the limit')
+      }
+      chunks.push(chunk.value)
+    }
+
+    return new Uint8Array(await new Blob(chunks).arrayBuffer())
   }
 
   private static async pipe(bytes: Uint8Array, transform: GenericTransformStream): Promise<Uint8Array> {

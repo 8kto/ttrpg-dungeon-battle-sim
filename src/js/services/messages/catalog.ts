@@ -125,6 +125,7 @@ export const catalog = {
     draws: 'Draws {percent}%',
     errors: {
       damaged: 'the link is damaged or incomplete',
+      tooLarge: 'the battle in the link is too large',
     },
     // characters of a side with the same hit dice and attacks, e.g. "4 characters of 1 HD"
     group: '{side} of {stats}',
