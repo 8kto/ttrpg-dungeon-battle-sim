@@ -516,6 +516,15 @@ abbr:where([title]) {
   color: var(--alt-color);
 }
 
+/* a short question with its buttons */
+.confirm-modal {
+  @apply max-w-md;
+}
+
+.confirm-modal__message {
+  @apply text-lg;
+}
+
 /* errors list one per line */
 .config-error {
   @apply mb-2 text-sm whitespace-pre-line;

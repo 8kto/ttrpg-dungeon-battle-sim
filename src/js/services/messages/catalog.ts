@@ -111,6 +111,11 @@ export const catalog = {
       many: '{count} characters',
       one: '1 character',
     },
+    // asked before a shared link runs its battle
+    confirmRun: {
+      many: 'Run the simulation of {count} battles?',
+      one: 'Run the simulation of 1 battle?',
+    },
     copied: 'Copied!',
     copyFailed: 'Could not copy: {error}',
     // attacks with an unnamed effect after the first kind of attacks: "2 attacks or 1 with save for half"

@@ -24,6 +24,7 @@ import { SummaryFormatter } from './simulation/SummaryFormatter'
 import type { BattleSimulationConfig } from './types'
 import { AttackWizard } from './ui/AttackWizard'
 import { CharTable } from './ui/CharTable'
+import { ConfirmModal } from './ui/ConfirmModal'
 import { DamageField } from './ui/DamageField'
 import { EmojiTicker } from './ui/EmojiTicker'
 import { bindLogoSpin } from './ui/logo'
@@ -72,6 +73,7 @@ document.addEventListener('DOMContentLoaded', (): void => {
   const shareCodec = new ShareLinkCodec()
   const scrollRenderer = new ScrollRenderer()
   const shareModal = new ShareModal(byId('share-modal'))
+  const confirmRunModal = new ConfirmModal(byId('confirm-run-modal'))
 
   // the results of the last simulation and the config it ran with; null when there is nothing to share
   let lastResult: { summary: ScrollSummary; config: BattleSimulationConfig } | null = null
@@ -280,7 +282,8 @@ document.addEventListener('DOMContentLoaded', (): void => {
     }
   })
 
-  // a shared link: load its battle and run it, so the chances show up at once
+  // a shared link: load its battle and offer to run it. It never runs on its own: a link with a huge battle count
+  // would hang the device of whoever opens it
   const openSharedBattle = async (): Promise<void> => {
     const result = await shareCodec.decode(window.location.hash)
     if (result === null) {
@@ -298,7 +301,13 @@ document.addEventListener('DOMContentLoaded', (): void => {
     playersTable.load(result.config.players)
     monstersTable.load(result.config.monsters)
     // a link opened during a simulation only loads the battle: Run is busy
-    if (!runSimBtn.disabled) {
+    if (runSimBtn.disabled) {
+      return
+    }
+    const count = settings.read().battleCount
+    const question = count === 1 ? messages.t('share.confirmRun.one') : messages.t('share.confirmRun.many', { count })
+    // the question may stay open while a simulation starts by other means
+    if ((await confirmRunModal.confirm(question)) && !runSimBtn.disabled) {
       await runSimulation()
     }
   }

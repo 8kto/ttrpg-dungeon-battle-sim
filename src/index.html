@@ -703,8 +703,8 @@
             it as a picture, send it or copy it as text with the link. The sides are grouped by hit dice and attacks;
             the die is shown unless both sides all roll the same d6 or d8. Attacks with effects name only the effects,
             e.g. <code>Bite (save or die)</code> or <code>2 attacks or 1 with save for half</code>: the saves, the
-            formulas and the targets are left out. The link opens the same sides and settings and runs the battles
-            again, so the numbers come out close, not the same.
+            formulas and the targets are left out. The link opens the same sides and settings and offers to run the
+            battles again, so the numbers come out close, not the same.
           </p>
 
           <h3>Config</h3>
@@ -732,6 +732,17 @@
             <button type="button" class="secondary-button mid-button" data-share-copy>Copy link</button>
           </div>
           <p class="share-modal__error" role="alert" data-share-error hidden></p>
+        </div>
+      </dialog>
+
+      <!-- Confirmation before running a shared battle; the question is set by ConfirmModal -->
+      <dialog id="confirm-run-modal" class="help-modal confirm-modal" aria-labelledby="confirm-run-message">
+        <div class="help-modal__content">
+          <p id="confirm-run-message" class="confirm-modal__message" data-confirm-message></p>
+          <div class="help-modal__actions">
+            <button type="button" class="secondary-button mid-button" data-close-modal autofocus>Cancel</button>
+            <button type="button" class="primary-button mid-button" data-confirm-accept>Run</button>
+          </div>
         </div>
       </dialog>
 
