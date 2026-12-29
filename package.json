@@ -1,7 +1,7 @@
 {
   "name": "ttrpg-dungeon-battle-sim",
   "description": "A tabletop RPG battle simulator",
-  "version": "2.3.0",
+  "version": "2.3.1",
   "author": "8kto (https://ivlev.blog)",
   "license": "MIT",
   "scripts": {
