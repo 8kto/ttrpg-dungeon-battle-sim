@@ -438,3 +438,23 @@ describe('DamageParser', () => {
     })
   })
 })
+
+// a regex that backtracks on long runs of spaces would hang the page; these return at once
+describe('DamageParser on long runs of spaces', () => {
+  const spaces = ' '.repeat(50_000)
+
+  it.each([
+    ['before an unclosed name', `d6${spaces}x<`],
+    ['before a name', `${spaces}<a`],
+    ['after a name', `d6<a>${spaces}x`],
+    ['in a save bonus', `d6[poison(${spaces}1${spaces}x), save_or_die]`],
+  ])('rejects an attack with spaces %s', (_, damage) => {
+    expect(() => parser.parseDamage(damage)).toThrow()
+  })
+
+  it('accepts spaces before a name and an effect', () => {
+    expect(
+      parser.parseDamage(`d6${spaces}<Bite>${spaces}[poison(${spaces}+2${spaces}), save_or_die]`)[0][0],
+    ).toMatchObject({ damage: 'd6', name: 'Bite' })
+  })
+})

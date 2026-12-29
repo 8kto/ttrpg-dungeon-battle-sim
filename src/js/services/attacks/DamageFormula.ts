@@ -1,13 +1,20 @@
 import { deepFreeze } from '../../utils/object'
+import { messages } from '../messages/MessageService'
 import type { DiceGroup, FormulaTokens, IDamageFormula } from './IDamageFormula'
 
 // The one place that knows the formula format the strategies support: dice and numbers joined by "+" and "-",
 // e.g. "d6", "2d6", "3d10+2", "d6 + d10 - 1" or "5"; a die has at least one side and is rolled at least once,
-// "0d6" and "d0" are not formulas
+// "0d6" and "d0" are not formulas. The sizes are limited, so that a formula from a shared link can't hang the page:
+// at most MAX_DICE dice of one kind and sign, MAX_SIDES sides and numbers up to MAX_NUMBER
 export class DamageFormula implements IDamageFormula {
   private static readonly FORMULA_RE: RegExp =
     /^(?:(?:[1-9]\d*)?d[1-9]\d*|\d+)(?:\s*[+-]\s*(?:(?:[1-9]\d*)?d[1-9]\d*|\d+))*$/i
-  private static readonly TERM_RE: RegExp = /([+-]?)\s*(?:(\d*)d(\d+)|(\d+))/gi
+  // matched against the formula without spaces: with "\s*" it backtracks for seconds on a long run of spaces
+  private static readonly TERM_RE: RegExp = /([+-]?)(?:(\d*)d(\d+)|(\d+))/gi
+  private static readonly SPACES_RE: RegExp = /\s+/g
+  static readonly MAX_DICE: number = 100
+  static readonly MAX_SIDES: number = 1000
+  static readonly MAX_NUMBER: number = 1000
 
   // formulas are parsed on every attack, but there are only a few distinct ones per simulation;
   // the limit keeps formulas typed in the UI from piling up
@@ -94,10 +101,14 @@ export class DamageFormula implements IDamageFormula {
 
     const dice: DiceGroup[] = []
     let mod = 0
-    for (const [, sign, count, sides, number] of text.matchAll(DamageFormula.TERM_RE)) {
+    for (const [, sign, count, sides, number] of text
+      .replace(DamageFormula.SPACES_RE, '')
+      .matchAll(DamageFormula.TERM_RE)) {
       const factor = sign === '-' ? -1 : 1
       if (number) {
-        mod += factor * parseInt(number, 10)
+        const value = parseInt(number, 10)
+        DamageFormula.checkSize(formula, value <= DamageFormula.MAX_NUMBER)
+        mod += factor * value
         continue
       }
 
@@ -108,8 +119,27 @@ export class DamageFormula implements IDamageFormula {
       } else {
         dice.push(group)
       }
+      const { count: total } = same ?? group
+      DamageFormula.checkSize(
+        formula,
+        group.sides <= DamageFormula.MAX_SIDES && Math.abs(total) <= DamageFormula.MAX_DICE,
+      )
     }
 
     return { dice, mod }
+  }
+
+  // a RangeError, so the validator tells a formula too big from a formula written wrong
+  private static checkSize(formula: string, fits: boolean): void {
+    if (!fits) {
+      throw new RangeError(
+        messages.t('damage.errors.formulaTooBig', {
+          dice: DamageFormula.MAX_DICE,
+          formula,
+          number: DamageFormula.MAX_NUMBER,
+          sides: DamageFormula.MAX_SIDES,
+        }),
+      )
+    }
   }
 }

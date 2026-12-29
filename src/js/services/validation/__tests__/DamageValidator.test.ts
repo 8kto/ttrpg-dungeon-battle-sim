@@ -1,3 +1,4 @@
+import { DamageParser } from '../../attacks/DamageParser'
 import type { ICombatStrategy } from '../../strategies/ICombatStrategy'
 import { MaxStrategy } from '../../strategies/MaxStrategy'
 import { RandomStrategy } from '../../strategies/RandomStrategy'
@@ -57,5 +58,20 @@ describe('DamageValidator', () => {
       expect(errors).toEqual(['invalid damage formula "abc"'])
       expect(options).toHaveLength(1)
     })
+  })
+})
+
+describe('DamageValidator limits', () => {
+  it('names a formula too big', () => {
+    expect(new DamageValidator(new RandomStrategy()).validate('d6, 1000000000d6')).toEqual([
+      'damage formula "1000000000d6" is too big: at most 100 dice of a kind, d1000 and numbers up to 1000',
+    ])
+  })
+
+  it('reports a damage field too long before parsing it', () => {
+    const validator = new DamageValidator(new MaxStrategy(), new DamageParser(), 5)
+
+    expect(validator.validate('d6+d4')).toEqual([])
+    expect(validator.validate('d6+d4+1')).toEqual(['damage is longer than 5 characters'])
   })
 })

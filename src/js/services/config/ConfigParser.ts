@@ -3,6 +3,8 @@ import { DEFAULT_SAVES, SaveType } from '../attacks/types'
 import { messages } from '../messages/MessageService'
 import type { ICharacter } from '../types'
 import { Initiative, Rounding, Strategy, Targeting } from '../types'
+import type { CharacterLimits } from '../validation/limits'
+import { DEFAULT_LIMITS } from '../validation/limits'
 import type { IConfigParser, ImportedConfig, ParseResult } from './IConfigParser'
 
 type JsonObject = Record<string, unknown>
@@ -28,6 +30,9 @@ export class ConfigParser implements IConfigParser {
     strategy: enumNames(Strategy),
     targeting: enumNames(Targeting),
   }
+
+  // the sizes are checked here, before the config gets to the page: a shared link may hold any amount of characters
+  constructor(private readonly limits: CharacterLimits = DEFAULT_LIMITS) {}
 
   parse(json: string): ParseResult {
     let data: unknown
@@ -71,6 +76,9 @@ export class ConfigParser implements IConfigParser {
     if (!Array.isArray(chars)) {
       return [messages.t('config.errors.notCharacterList', { key })]
     }
+    if (chars.length > this.limits.charactersPerSide) {
+      return [messages.t('config.errors.tooMany', { key, max: this.limits.charactersPerSide })]
+    }
 
     return chars.flatMap((char, i) =>
       this.checkCharacter(char).map((error) =>
@@ -88,6 +96,10 @@ export class ConfigParser implements IConfigParser {
     ;(['name', 'damage'] as const)
       .filter((key) => typeof char[key] !== 'string')
       .forEach((key) => errors.push(messages.t('config.errors.notString', { key })))
+    const lengths = { damage: this.limits.damageLength, name: this.limits.nameLength }
+    Object.entries(lengths)
+      .filter(([key, max]) => typeof char[key] === 'string' && [...(char[key] as string)].length > max)
+      .forEach(([key, max]) => errors.push(messages.t('config.errors.tooLong', { key, max })))
     ;(['armorClass', 'toHit'] as const)
       .filter((key) => !isNumber(char[key]))
       .forEach((key) => errors.push(messages.t('config.errors.notNumber', { key })))

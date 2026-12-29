@@ -4,12 +4,14 @@ import type { AttackOption } from '../attacks/types'
 import { messages } from '../messages/MessageService'
 import type { ICombatStrategy } from '../strategies/ICombatStrategy'
 import type { DamageCheck, IDamageValidator } from './IDamageValidator'
+import { DEFAULT_LIMITS } from './limits'
 
 // Checks the syntax of the damage field and that the strategy can evaluate every formula in it
 export class DamageValidator implements IDamageValidator {
   constructor(
     private readonly strategy: ICombatStrategy,
     private readonly damageParser: IDamageParser = new DamageParser(),
+    private readonly maxLength: number = DEFAULT_LIMITS.damageLength,
   ) {}
 
   validate(damage: string): string[] {
@@ -19,6 +21,9 @@ export class DamageValidator implements IDamageValidator {
   check(damage: string): DamageCheck {
     if (damage.trim() === '') {
       return { errors: [messages.t('damage.errors.noFormula')], options: [] }
+    }
+    if ([...damage].length > this.maxLength) {
+      return { errors: [messages.t('damage.errors.tooLong', { max: this.maxLength })], options: [] }
     }
 
     let options: AttackOption[]
@@ -31,20 +36,20 @@ export class DamageValidator implements IDamageValidator {
     const errors = options
       .flat()
       .flatMap((attack) => this.damageParser.getFormulasOf(attack))
-      .filter((formula) => !this.isValidFormula(formula))
-      .map((formula) => messages.t('damage.errors.invalidFormula', { formula }))
+      .map((formula) => this.checkFormula(formula))
+      .filter((error): error is string => error !== null)
 
     return { errors, options }
   }
 
-  // the strategies parse formulas with DamageFormula, so an invalid one throws
-  private isValidFormula(formula: string): boolean {
+  // the strategies parse formulas with DamageFormula, so an invalid one throws: a RangeError when it is too big
+  private checkFormula(formula: string): string | null {
     try {
       this.strategy.calculateDamage(formula)
 
-      return true
-    } catch {
-      return false
+      return null
+    } catch (err) {
+      return err instanceof RangeError ? err.message : messages.t('damage.errors.invalidFormula', { formula })
     }
   }
 }

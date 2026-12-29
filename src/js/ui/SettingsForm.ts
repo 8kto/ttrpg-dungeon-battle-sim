@@ -2,7 +2,7 @@ import { messages } from '../services/messages/MessageService'
 import { Initiative, Rounding, Strategy, Targeting } from '../services/types'
 import type { BattleSimulationConfig, SimulationSettings } from '../types'
 import { byId } from '../utils/dom'
-import { parseNumber } from '../utils/number'
+import { parseNumber, toFiniteNumber } from '../utils/number'
 
 type GlobalConfig = Omit<BattleSimulationConfig, 'monsters' | 'players'>
 
@@ -68,9 +68,11 @@ export class SettingsForm {
     return Math.max(1, parseInt(this.battleCount.value, 10) || 1)
   }
 
+  // the config may come from an import or a shared link: a number that isn't one leaves its field as it is
   applyConfig(config: Partial<GlobalConfig>): void {
-    if (config.battleCount) {
-      this.battleCount.value = String(config.battleCount)
+    const battleCount = toFiniteNumber(config.battleCount)
+    if (battleCount !== null && Number.isSafeInteger(battleCount) && battleCount >= 1) {
+      this.battleCount.value = String(battleCount)
     }
     if (config.strategy) {
       this.strategySelect.value = config.strategy
@@ -85,18 +87,16 @@ export class SettingsForm {
     if (config.initiative) {
       this.initiativeSelect.value = config.initiative
     }
-    // 0 is a valid bias and attack limit, so check for presence only
-    // eslint-disable-next-line no-undefined
-    if (config.biasPlayers !== undefined) {
-      this.biasPlayersInput.value = String(config.biasPlayers)
-    }
-    // eslint-disable-next-line no-undefined
-    if (config.biasMonsters !== undefined) {
-      this.biasMonstersInput.value = String(config.biasMonsters)
-    }
-    // eslint-disable-next-line no-undefined
-    if (config.maxAttacks !== undefined) {
-      this.maxAttacksInput.value = String(config.maxAttacks)
+    // any finite bias and attack limit, 0 included: out-of-range and fractional ones are reported by the validator
+    SettingsForm.applyNumber(this.biasPlayersInput, config.biasPlayers)
+    SettingsForm.applyNumber(this.biasMonstersInput, config.biasMonsters)
+    SettingsForm.applyNumber(this.maxAttacksInput, config.maxAttacks)
+  }
+
+  private static applyNumber(input: HTMLInputElement, value: unknown): void {
+    const n = toFiniteNumber(value)
+    if (n !== null) {
+      input.value = String(n)
     }
   }
 

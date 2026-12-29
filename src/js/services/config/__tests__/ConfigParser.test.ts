@@ -1,4 +1,5 @@
 import { DEFAULT_SAVES } from '../../attacks/types'
+import { DEFAULT_LIMITS } from '../../validation/limits'
 import { ConfigParser } from '../ConfigParser'
 
 describe('ConfigParser', () => {
@@ -90,6 +91,35 @@ describe('ConfigParser', () => {
     expect(errorsOf({ ...config, battleCount: 'x', monsters: [{ ...char, armorClass: 'x' }] })).toEqual([
       '"battleCount" must be a number',
       'Monsters #1: "armorClass" must be a number',
+    ])
+  })
+})
+
+describe('ConfigParser limits', () => {
+  const char = { armorClass: 13, damage: 'd6', hitDice: [2, 8], name: 'Goblin', saves: DEFAULT_SAVES, toHit: 1 }
+  const parser = new ConfigParser({ ...DEFAULT_LIMITS, charactersPerSide: 2, damageLength: 5, nameLength: 6 })
+  const errorsOf = (data: object): string[] => {
+    const result = parser.parse(JSON.stringify(data))
+
+    return result.ok ? [] : result.errors
+  }
+
+  it('accepts sizes up to the limits', () => {
+    expect(errorsOf({ monsters: [char, char], players: [{ ...char, damage: 'd6+d4', name: '🐉🐉🐉🐉🐉🐉' }] })).toEqual(
+      [],
+    )
+  })
+
+  it('rejects too many characters on a side', () => {
+    expect(errorsOf({ monsters: [char, char, char], players: [char] })).toEqual([
+      '"monsters" has more than 2 characters',
+    ])
+  })
+
+  it('rejects names and damage too long', () => {
+    expect(errorsOf({ monsters: [char], players: [{ ...char, damage: 'd6+d4+1', name: 'Goblins' }] })).toEqual([
+      'Players #1: "damage" is longer than 5 characters',
+      'Players #1: "name" is longer than 6 characters',
     ])
   })
 })

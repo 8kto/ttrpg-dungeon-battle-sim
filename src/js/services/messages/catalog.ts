@@ -58,6 +58,8 @@ export const catalog = {
       notString: '"{key}" must be a string',
       rootNotObject: 'config must be an object',
       saves: '"saves" must have a number for each of: {saves}',
+      tooLong: '"{key}" is longer than {max} characters',
+      tooMany: '"{key}" has more than {max} characters',
     },
     importFailed: 'Invalid config:\n{errors}',
   },
@@ -76,6 +78,8 @@ export const catalog = {
       emptyOption: 'empty option',
       extraDamageNeedsSave:
         'extra damage {damage} requires a save; without a save add it to the formula, e.g. d6+{damage}',
+      formulaTooBig:
+        'damage formula "{formula}" is too big: at most {dice} dice of a kind, d{sides} and numbers up to {number}',
       invalidAttack: 'expected a formula with an optional name and effect, e.g. d6<Sword>[Poison, save_or_die]',
       invalidFormula: 'invalid damage formula "{formula}"',
       invalidSaveTag: 'invalid save tag "{tag}", use {save}(+N) or {save}(-N)',
@@ -92,6 +96,7 @@ export const catalog = {
       saveBonusSign: 'save bonus needs a sign: {save}(+{bonus}) or {save}(-{bonus})',
       saveOrDieCombined: "save_or_die can't be combined with other modifiers, only with targets",
       saveTagWithoutModifiers: 'save without modifiers: "{tag}" does nothing',
+      tooLong: 'damage is longer than {max} characters',
       unbalancedBrackets: 'unbalanced brackets',
       unknownModifier: 'unknown modifier "{modifier}"',
     },
@@ -111,6 +116,11 @@ export const catalog = {
       many: '{count} characters',
       one: '1 character',
     },
+    // asked before a shared link runs its battle
+    confirmRun: {
+      many: 'Run the simulation of {count} battles?',
+      one: 'Run the simulation of 1 battle?',
+    },
     copied: 'Copied!',
     copyFailed: 'Could not copy: {error}',
     // attacks with an unnamed effect after the first kind of attacks: "2 attacks or 1 with save for half"
@@ -118,6 +128,7 @@ export const catalog = {
     draws: 'Draws {percent}%',
     errors: {
       damaged: 'the link is damaged or incomplete',
+      tooLarge: 'the battle in the link is too large',
     },
     // characters of a side with the same hit dice and attacks, e.g. "4 characters of 1 HD"
     group: '{side} of {stats}',
@@ -279,18 +290,22 @@ export const catalog = {
       error: '{character}: {error}',
       label: '{side} #{index} ({name})',
       noCharacters: '{side}: no characters',
+      tooMany: '{side}: more than {max} characters',
     },
     errors: {
       hitDice: 'invalid Hit Dice ({range})',
       hitDiceType: 'invalid Hit Dice type ({dice})',
       range: 'invalid {field} ({range})',
       save: 'invalid {save} save ({range})',
+      tooLong: '{field} is longer than {max} characters',
     },
     fields: {
       armorClass: 'AC',
+      name: 'Name',
       toHit: 'To-Hit',
     },
     settings: {
+      battleCount: 'invalid Battles ({range})',
       biasMonsters: 'invalid Monsters Bias ({range})',
       biasPlayers: 'invalid Players Bias ({range})',
       maxAttacks: 'Max Attacks per Target must be 0 (unlimited) or more',

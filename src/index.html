@@ -59,8 +59,7 @@
         <button type="button" class="secondary-button mid-button shrink-0" data-open-app-help>How it works</button>
       </header>
       <p class="page-text my-2 sm:text-lg">
-        Tool for simulating turn-based combat between players and monsters. Compatible with the world’s most popular
-        role-playing game.
+        Turn-based combat simulation. Compatible with the world’s most popular role-playing game.
       </p>
 
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-x-8 mt-4 sm:mt-6">
@@ -398,6 +397,7 @@
               id="battle-count"
               type="number"
               min="1"
+              max="100000"
               value="5000"
               class="w-full sm:w-32 h-10 border rounded px-3"
             />
@@ -704,8 +704,8 @@
             it as a picture, send it or copy it as text with the link. The sides are grouped by hit dice and attacks;
             the die is shown unless both sides all roll the same d6 or d8. Attacks with effects name only the effects,
             e.g. <code>Bite (save or die)</code> or <code>2 attacks or 1 with save for half</code>: the saves, the
-            formulas and the targets are left out. The link opens the same sides and settings and runs the battles
-            again, so the numbers come out close, not the same.
+            formulas and the targets are left out. The link opens the same sides and settings and offers to run the
+            battles again, so the numbers come out close, not the same.
           </p>
 
           <h3>Config</h3>
@@ -736,6 +736,17 @@
         </div>
       </dialog>
 
+      <!-- Confirmation before running a shared battle; the question is set by ConfirmModal -->
+      <dialog id="confirm-run-modal" class="help-modal confirm-modal" aria-labelledby="confirm-run-message">
+        <div class="help-modal__content">
+          <p id="confirm-run-message" class="confirm-modal__message" data-confirm-message></p>
+          <div class="help-modal__actions">
+            <button type="button" class="secondary-button mid-button" data-close-modal autofocus>Cancel</button>
+            <button type="button" class="primary-button mid-button" data-confirm-accept>Run</button>
+          </div>
+        </div>
+      </dialog>
+
       <!-- Damage syntax help -->
       <dialog id="damage-help" class="help-modal" aria-labelledby="damage-help-title">
         <div class="help-modal__content">
@@ -748,7 +759,8 @@
           <ul>
             <li>
               <code>d6</code>, <code>2d4+1</code>, <code>d6+d10</code>, <code>d8-d4</code>, <code>5</code> — damage
-              formula: dice and numbers joined by <code>+</code> and <code>-</code>
+              formula: dice and numbers joined by <code>+</code> and <code>-</code>; at most 100 dice of a kind, dice up
+              to <code>d1000</code>, numbers up to 1000 and 500 characters in the field
             </li>
             <li><code>,</code> separates attacks made in one turn: <code>d6, d6, d8</code> attacks three times</li>
             <li>

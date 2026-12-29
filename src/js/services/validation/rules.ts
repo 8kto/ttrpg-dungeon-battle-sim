@@ -24,6 +24,21 @@ export class RangeRule implements ICharacterRule {
   }
 }
 
+// A text field must not be longer than the limit, counted in characters, not UTF-16 units
+export class TextLengthRule implements ICharacterRule {
+  constructor(
+    private readonly field: string,
+    private readonly read: (char: ICharacter) => string,
+    private readonly max: number,
+  ) {}
+
+  check(char: ICharacter): string[] {
+    return [...this.read(char)].length > this.max
+      ? [messages.t('validation.errors.tooLong', { field: this.field, max: this.max })]
+      : []
+  }
+}
+
 // The count of hit dice is limited, the die type must be one of the supported dice
 export class HitDiceRule implements ICharacterRule {
   constructor(

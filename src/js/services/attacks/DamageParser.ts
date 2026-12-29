@@ -21,9 +21,11 @@ export class DamageParser implements IDamageParser {
   private static readonly SAVE_TAG_RE: RegExp = new RegExp(`^(${Object.values(SaveType).join('|')})\\s*(.*)$`, 'is')
   // a save with a bonus written wrong: "Poison+2", "Poison 2"
   private static readonly BROKEN_BONUS_RE: RegExp = /^[+\-\d]/
-  private static readonly SAVE_BONUS_RE: RegExp = /^\(\s*([+-])?\s*(\d+)\s*\)$/
-  // formula, optional <name>, optional [effect]; the brackets are balanced by splitTopLevel
-  private static readonly ATTACK_RE: RegExp = /^([^<[]*?)\s*(?:<([^>]*)>)?\s*(?:\[(.*)\])?$/s
+  // no two "\s*" may meet around an optional part: on a long run of spaces the regex would backtrack for seconds
+  private static readonly SAVE_BONUS_RE: RegExp = /^\(\s*(?:([+-])\s*)?(\d+)\s*\)$/
+  // formula, optional <name>, optional [effect]; the brackets are balanced by splitTopLevel. The formula keeps the
+  // spaces before "<" or "[", normalizeFormula trims them: a lazy formula followed by "\s*" backtracks for seconds
+  private static readonly ATTACK_RE: RegExp = /^([^<[]*)(?:<([^>]*)>\s*)?(?:\[(.*)\])?$/s
   private static readonly NAME_FORBIDDEN_RE: RegExp = /[<>[\],|]/
   private static readonly NAME_MAX_LENGTH: number = 30
 

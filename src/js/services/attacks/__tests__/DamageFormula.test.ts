@@ -176,3 +176,23 @@ describe('DamageFormula', () => {
     })
   })
 })
+
+describe('DamageFormula limits', () => {
+  const formula = new DamageFormula()
+
+  it.each(['100d6', '60d6+40d6', 'd1000', '1000', 'd6-100d4', '100d6+100d8+1000-1000'])('accepts "%s"', (text) => {
+    expect(() => formula.parse(text)).not.toThrow()
+  })
+
+  it.each(['101d6', '60d6+41d6', 'd1001', '1001', 'd6-101d4', '99999999999999999999d6'])(
+    'rejects "%s" as too big',
+    (text) => {
+      expect(() => formula.parse(text)).toThrow(RangeError)
+      expect(() => formula.parse(text)).toThrow(`damage formula "${text}" is too big`)
+    },
+  )
+
+  it('parses a long run of spaces at once', () => {
+    expect(formula.parse(`1${' '.repeat(50_000)}+1`)).toEqual({ dice: [], mod: 2 })
+  })
+})

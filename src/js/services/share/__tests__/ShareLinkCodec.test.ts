@@ -79,3 +79,42 @@ describe('ShareLinkCodec', () => {
     })
   })
 })
+
+describe('ShareLinkCodec size limit', () => {
+  const tooLarge = { errors: ['the battle in the link is too large'], ok: false }
+  const base64Url = (bytes: Buffer): string =>
+    `#s=${bytes.toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`
+
+  // the browser streams of the default codec: Node has them too
+  it('stops inflating a link that grows beyond the limit', async () => {
+    const bomb = base64Url(deflateRawSync(Buffer.alloc(50 * 1024 * 1024)))
+
+    expect(bomb.length).toBeLessThan(100_000)
+    expect(await new ShareLinkCodec().decode(bomb)).toEqual(tooLarge)
+  })
+
+  it('round-trips a config with the default codec', async () => {
+    const codec = new ShareLinkCodec()
+    const config = JSON.parse('{"monsters":[],"players":[]}')
+
+    expect(await codec.decode(await codec.encode(config))).toEqual(new ConfigParser().parse(JSON.stringify(config)))
+  })
+
+  it('rejects a compressed link beyond the limit without inflating it', async () => {
+    const inflate = jest.fn()
+    const codec = new ShareLinkCodec(new ConfigParser(), jest.fn(), inflate)
+
+    expect(await codec.decode(base64Url(Buffer.alloc(ShareLinkCodec.MAX_BYTES + 1, 1)))).toEqual(tooLarge)
+    expect(inflate).not.toHaveBeenCalled()
+  })
+
+  it('rejects what an injected transform inflates beyond the limit', async () => {
+    const codec = new ShareLinkCodec(
+      new ConfigParser(),
+      jest.fn(),
+      async () => new Uint8Array(ShareLinkCodec.MAX_BYTES + 1),
+    )
+
+    expect(await codec.decode('#s=abc')).toEqual(tooLarge)
+  })
+})
