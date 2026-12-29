@@ -7,7 +7,9 @@ import type { DiceGroup, FormulaTokens, IDamageFormula } from './IDamageFormula'
 export class DamageFormula implements IDamageFormula {
   private static readonly FORMULA_RE: RegExp =
     /^(?:(?:[1-9]\d*)?d[1-9]\d*|\d+)(?:\s*[+-]\s*(?:(?:[1-9]\d*)?d[1-9]\d*|\d+))*$/i
-  private static readonly TERM_RE: RegExp = /([+-]?)\s*(?:(\d*)d(\d+)|(\d+))/gi
+  // matched against the formula without spaces: with "\s*" it backtracks for seconds on a long run of spaces
+  private static readonly TERM_RE: RegExp = /([+-]?)(?:(\d*)d(\d+)|(\d+))/gi
+  private static readonly SPACES_RE: RegExp = /\s+/g
 
   // formulas are parsed on every attack, but there are only a few distinct ones per simulation;
   // the limit keeps formulas typed in the UI from piling up
@@ -94,7 +96,9 @@ export class DamageFormula implements IDamageFormula {
 
     const dice: DiceGroup[] = []
     let mod = 0
-    for (const [, sign, count, sides, number] of text.matchAll(DamageFormula.TERM_RE)) {
+    for (const [, sign, count, sides, number] of text
+      .replace(DamageFormula.SPACES_RE, '')
+      .matchAll(DamageFormula.TERM_RE)) {
       const factor = sign === '-' ? -1 : 1
       if (number) {
         mod += factor * parseInt(number, 10)

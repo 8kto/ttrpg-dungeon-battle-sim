@@ -176,3 +176,11 @@ describe('DamageFormula', () => {
     })
   })
 })
+
+describe('DamageFormula limits', () => {
+  const formula = new DamageFormula()
+
+  it('parses a long run of spaces at once', () => {
+    expect(formula.parse(`1${' '.repeat(50_000)}+1`)).toEqual({ dice: [], mod: 2 })
+  })
+})
