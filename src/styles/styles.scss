@@ -835,16 +835,40 @@ h3:nth-of-type(even)::after {
       @apply px-1;
     }
     tbody.char td:first-child,
-    th:first-child {
+    th:nth-child(2),
+    tbody.char tr:first-child td:nth-child(2) {
       @apply pl-2;
     }
   }
-  .table-header--name {
-    min-width: 4rem;
+  /* the name takes a line of its own above the other fields: the table becomes a grid, its sections and rows
+     subgrids, so the cells of every character still line up under the header */
+  .char-table {
+    display: grid;
+    grid-template-columns: auto auto auto 1fr;
+
+    thead,
+    tbody,
+    tr {
+      display: grid;
+      grid-column: 1 / -1;
+      grid-template-columns: subgrid;
+      align-items: center;
+    }
+    /* the name field, alone on its line, needs no column header */
+    .table-header--name {
+      display: none;
+    }
+    tbody.char tr:first-child td:first-child,
+    tbody.char td[colspan] {
+      grid-column: 1 / -1;
+    }
+    tbody.char tr:first-child td:not(:first-child) {
+      @apply pt-0;
+    }
   }
   .num-input {
     @apply px-1;
-    width: 2.5rem;
+    width: 3.25rem;
   }
   .name-input {
     @apply px-1;
