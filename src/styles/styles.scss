@@ -346,6 +346,13 @@ abbr:where([title]) {
   transition: background-color 0.2s ease;
 }
 
+/* a chunk of log lines (see Logger.ts) out of view is not laid out; until it has been, it takes about the height of
+   its lines */
+.log-chunk {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 4000px;
+}
+
 /* a pale battle picture over the log (see page-wrapper.ts): shown on page load, pulses during a simulation and fades
    out when it ends, not to get in the way of reading the results.
    Multiply blending tints only the light background, so the text stays dark. The fade runs on `opacity` and the pulse
@@ -709,14 +716,24 @@ abbr:where([title]) {
   padding-bottom: 0;
 }
 
-/* the page is a rough dungeon wall, lit by a torch in the middle, with the sections laid on it as sheets of paper */
+/* the page is a rough dungeon wall, lit by a torch in the middle, with the sections laid on it as sheets of paper.
+   The wall is dungeon-stone.svg rendered at 2x into a WebP: phones are slow to run the filters of the SVG on every
+   raster. The torch light stays in the viewport on a fixed layer of its own, so the compositor moves it on scroll;
+   a `background-attachment: fixed` repaints the whole background on every frame. The body is a stacking context, so
+   the light goes over its background and under its content */
 body {
-  background-image: radial-gradient(ellipse at 50% 30%, rgb(255 170 80 / 10%), transparent 45%, rgb(0 0 0 / 65%) 100%),
-    url('/images/dungeon-stone.svg');
-  background-size:
-    100% 100%,
-    960px auto;
-  background-attachment: fixed, scroll;
+  isolation: isolate;
+  background-image: url('/images/dungeon-stone.webp');
+  background-size: 960px auto;
+
+  &::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background: radial-gradient(ellipse at 50% 30%, rgb(255 170 80 / 10%), transparent 45%, rgb(0 0 0 / 65%) 100%);
+    pointer-events: none;
+  }
 
   h1 {
     text-shadow: 0 2px 6px rgb(0 0 0 / 60%);

@@ -53,7 +53,8 @@ export class ScrollRenderer implements IScrollRenderer {
     canvas.height = ScrollRenderer.HEIGHT
     const ctx = canvas.getContext('2d')!
 
-    ctx.drawImage(image, 0, 0)
+    // a CDN may serve phones a smaller copy of the engraving: it is stretched to the size the text box is laid out on
+    ctx.drawImage(image, 0, 0, ScrollRenderer.WIDTH, ScrollRenderer.HEIGHT)
     ctx.fillStyle = ScrollRenderer.INK
     ctx.strokeStyle = ScrollRenderer.INK
     ctx.lineWidth = 1.5

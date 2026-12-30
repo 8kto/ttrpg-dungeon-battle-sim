@@ -83,7 +83,7 @@ describe('ScrollRenderer', () => {
 
     await renderer.render(summary)
 
-    expect(ctx.drawImage).toHaveBeenCalledWith(image, 0, 0)
+    expect(ctx.drawImage).toHaveBeenCalledWith(image, 0, 0, 893, 1290)
     expect(ctx.drawImage.mock.invocationCallOrder[0]).toBeLessThan(ctx.fillText.mock.invocationCallOrder[0])
     expect(texts.map(({ text }) => text)).toEqual([
       'Hard-won victory',
@@ -93,6 +93,16 @@ describe('ScrollRenderer', () => {
       'Battle was simulated 4 times on',
       'dungeon-battle.ivlev.blog',
     ])
+  })
+
+  // a CDN may serve phones a smaller copy of the engraving; the text box is laid out on the full size
+  it('stretches the engraving over the whole canvas, whatever its natural size', async () => {
+    const { canvas, ctx, renderer } = setup()
+
+    await renderer.render(summary)
+
+    expect(ctx.drawImage).toHaveBeenCalledWith(image, 0, 0, canvas.width, canvas.height)
+    expect([canvas.width, canvas.height]).toEqual([893, 1290])
   })
 
   it('blurs the ink: draws it off the canvas and only its blurred shadow on the scroll', async () => {

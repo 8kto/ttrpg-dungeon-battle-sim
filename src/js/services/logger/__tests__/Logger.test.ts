@@ -49,6 +49,27 @@ describe('Logger', () => {
     expect(Array.from(ps).map((p) => p.textContent)).toEqual(['line1', 'line2', 'line3'])
   })
 
+  // a long log is laid out by the browser only around what is in view (content-visibility on each chunk)
+  it('groups the lines into chunks of a fixed size', () => {
+    const lines = Array.from({ length: Logger.CHUNK_SIZE * 2 + 1 }, (_, i) => `line ${i}`)
+    logger.write(lines.slice(0, Logger.CHUNK_SIZE - 1))
+    logger.write(lines.slice(Logger.CHUNK_SIZE - 1))
+
+    const chunks = Array.from(container.children)
+    expect(chunks.map((chunk) => chunk.className)).toEqual(['log-chunk', 'log-chunk', 'log-chunk'])
+    expect(chunks.map((chunk) => chunk.children.length)).toEqual([Logger.CHUNK_SIZE, Logger.CHUNK_SIZE, 1])
+    expect(Array.from(container.querySelectorAll('p')).map((p) => p.textContent)).toEqual(lines)
+  })
+
+  it('starts a new chunk after clear()', () => {
+    logger.log('foo')
+    logger.clear()
+    logger.log('bar')
+
+    expect(container.children).toHaveLength(1)
+    expect(container.firstElementChild!.textContent).toBe('bar')
+  })
+
   it('warn() logs at WARNING level', () => {
     logger.warn('watch out')
     expect(container.querySelector('p')!.textContent).toBe('watch out')
